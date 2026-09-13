@@ -29,6 +29,10 @@
     [role="tabpanel"] { text-align:center; }
     section > p { max-width:590px; margin-left:auto; margin-right:auto; }
     .note + .note { border-top:1px solid var(--rule); }
+    .pagination { display:flex; align-items:center; justify-content:center; gap:24px; margin-top:32px; font-size:1rem; }
+    .pagination button { appearance:none; border:0; padding:8px 0; color:var(--ink); background:#fff; font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:5px; }
+    .pagination button:disabled { color:#999; cursor:default; text-decoration:none; }
+    .page-status { color:var(--muted); font-size:.9375rem; }
     summary { display:flex; flex-direction:column; align-items:center; gap:8px; padding:23px 0; cursor:pointer; list-style:none; }
     summary::-webkit-details-marker { display:none; }
     .note-title { font-size:1.125rem; font-weight:700; }
@@ -38,7 +42,8 @@
     details[open] .toggle::before { content:"−"; }
     .note-body { max-width:580px; margin:0 auto; padding:0 0 22px; }
     .note-body p { font-size:1rem; color:#454545; }
-    .project { max-width:580px; margin:0 auto; padding:5px 0; }
+    #projects-list { display:flex; flex-direction:column; gap:34px; }
+    .project { width:100%; max-width:580px; margin:0 auto; padding:5px 0; }
     .project h3 { font-size:1.125rem; font-weight:700; margin:0 0 10px; }
     .project p { color:var(--muted); font-size:1rem; }
     .contact { display:flex; justify-content:center; gap:28px 48px; flex-wrap:wrap; margin:28px 0 0; }
@@ -78,7 +83,8 @@
       </section>
       <section id="panel-writing" role="tabpanel" aria-labelledby="tab-writing" tabindex="0" hidden>
         <h2 class="section-title" id="notes-title">Writing</h2>
-        <details class="note">
+        <div id="writing-list" data-paginated-list="writing" data-page-size="5">
+        <details class="note" data-page-item>
           <summary><span class="note-title">Building a personal website, one decision at a time</span><span class="note-category">Website notes</span><span class="toggle" aria-hidden="true"></span></summary>
           <div class="note-body">
             <p>This website began with a white background and a preference for serif type. The first version borrowed too much from an academic paper: running headers, numbered sections, and a page number. Removing those details made room for the content itself.</p>
@@ -86,7 +92,7 @@
             <p>The implementation is small: a single HTML page, a stylesheet, and a little JavaScript to switch between sections. Writing, projects, and photographs can each grow at their own pace without changing the way the site works.</p>
           </div>
         </details>
-        <details class="note">
+        <details class="note" data-page-item>
           <summary><span class="note-title">A photograph needs a little space</span><span class="note-category">Photography notes</span><span class="toggle" aria-hidden="true"></span></summary>
           <div class="note-body">
             <p>A photograph can carry most of the page on its own. A title, a short caption, and enough space around the frame are often all it needs. The surrounding design should make it easy to pause and look.</p>
@@ -94,16 +100,88 @@
             <p>The photographs currently shown are credited layout samples. They will be replaced by personal work as the collection takes shape.</p>
           </div>
         </details>
+        <details class="note" data-page-item>
+          <summary><span class="note-title">Choosing one typeface</span><span class="note-category">Typography</span><span class="toggle" aria-hidden="true"></span></summary>
+          <div class="note-body">
+            <p>Using one typeface makes the smaller decisions easier to see. A heading can stand apart through weight and size, while the surrounding text remains consistent. There is less need for decorative changes between sections.</p>
+            <p>Here, Times New Roman is used for the name, navigation, article titles, and body text. Bold headings establish the hierarchy. The active navigation item also has an underline, so its state does not depend on weight alone.</p>
+          </div>
+        </details>
+        <details class="note" data-page-item>
+          <summary><span class="note-title">Keeping an image in proportion</span><span class="note-category">Photography notes</span><span class="toggle" aria-hidden="true"></span></summary>
+          <div class="note-body">
+            <p>Cropping every photograph into the same shape can remove part of what made the frame interesting. A wider view may need its empty sky; a portrait may need the full height of a doorway or a tree.</p>
+            <p>The sample gallery preserves the complete frame. Each image scales to the available width, and its caption stays close beneath it. This keeps the image and its context together on both a phone and a larger screen.</p>
+          </div>
+        </details>
+        <details class="note" data-page-item>
+          <summary><span class="note-title">A link back to the same place</span><span class="note-category">Website notes</span><span class="toggle" aria-hidden="true"></span></summary>
+          <div class="note-body">
+            <p>A section of a personal website should be easy to return to. The page address can carry a small amount of context, such as the section being read and the current page of its list.</p>
+            <p>The Writing and Projects lists use separate page numbers. Moving between the two sections keeps their positions during the visit. Refreshing a page also restores the list page identified by its address.</p>
+          </div>
+        </details>
+        <details class="note" data-page-item hidden>
+          <summary><span class="note-title">Five entries at a time</span><span class="note-category">Website notes</span><span class="toggle" aria-hidden="true"></span></summary>
+          <div class="note-body">
+            <p>A small list gives each entry room to be read. Five titles or projects make a useful page: enough to browse without turning a growing archive into one continuous scroll.</p>
+            <p>Previous and Next stay below the list. At either end, the unavailable direction is disabled. The final page contains the remaining entries, even when that means it is shorter than the first.</p>
+          </div>
+        </details>
+        </div>
+        <nav class="pagination" data-pagination="writing" aria-label="Writing pagination">
+          <button type="button" data-page-step="-1" aria-controls="writing-list" disabled>Previous</button>
+          <span class="page-status" role="status" aria-live="polite" aria-atomic="true">Page 1 of 2</span>
+          <button type="button" data-page-step="1" aria-controls="writing-list">Next</button>
+        </nav>
       </section>
       <section id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" tabindex="0" hidden>
         <h2 class="section-title" id="projects-title">Projects</h2>
-        <article class="project">
+        <div id="projects-list" data-paginated-list="projects" data-page-size="5">
+        <article class="project" data-page-item>
           <h3>Personal Website</h3>
           <p class="meta">HTML · CSS · JavaScript</p>
           <p>A small home for an introduction, writing, projects, and photography. The interface uses five sections, centered typography, and a pure white background.</p>
           <p>The navigation supports both mouse and keyboard interaction. Each section has its own link, and the layout adjusts to smaller screens.</p>
           <div class="project-links"><a href="#writing">Read the design notes</a><a href="#photography">Explore the photo gallery</a></div>
         </article>
+        <article class="project" data-page-item>
+          <h3>Photography Gallery</h3>
+          <p class="meta">Part of this website · Photography</p>
+          <p>A single-column collection that gives each photograph its own space. Images retain their original proportions, with a title and a short credit centered beneath each frame.</p>
+          <p>The gallery currently contains two credited landscape photographs from Iceland. They are layout samples that can be replaced by personal photographs as the collection grows.</p>
+          <div class="project-links"><a href="#photography">Explore the gallery</a></div>
+        </article>
+        <article class="project" data-page-item>
+          <h3>Astro</h3>
+          <p class="meta">Open-source reference · Layout sample</p>
+          <p>A web framework designed for content-focused sites such as blogs and portfolios. Included here as an open-source reference for organizing a growing collection of writing.</p>
+          <div class="project-links"><a href="https://astro.build/" target="_blank" rel="noopener noreferrer">Visit Astro</a></div>
+        </article>
+        <article class="project" data-page-item>
+          <h3>Eleventy</h3>
+          <p class="meta">Open-source reference · Layout sample</p>
+          <p>A static site generator that turns templates and content into a website. Included as a reference for publishing a small personal archive.</p>
+          <div class="project-links"><a href="https://www.11ty.dev/" target="_blank" rel="noopener noreferrer">Visit Eleventy</a></div>
+        </article>
+        <article class="project" data-page-item>
+          <h3>PhotoSwipe</h3>
+          <p class="meta">Open-source reference · Layout sample</p>
+          <p>A JavaScript image gallery with responsive image support and touch gestures. Included as a reference for a future full-screen photography viewer.</p>
+          <div class="project-links"><a href="https://photoswipe.com/" target="_blank" rel="noopener noreferrer">Visit PhotoSwipe</a></div>
+        </article>
+        <article class="project" data-page-item hidden>
+          <h3>LaTeX.css</h3>
+          <p class="meta">Open-source reference · Layout sample</p>
+          <p>A CSS library that gives web documents the appearance of LaTeX typesetting. Included as a typography reference; this site uses its own simpler layout.</p>
+          <div class="project-links"><a href="https://github.com/vincentdoerig/latex-css" target="_blank" rel="noopener noreferrer">Visit LaTeX.css</a></div>
+        </article>
+        </div>
+        <nav class="pagination" data-pagination="projects" aria-label="Projects pagination">
+          <button type="button" data-page-step="-1" aria-controls="projects-list" disabled>Previous</button>
+          <span class="page-status" role="status" aria-live="polite" aria-atomic="true">Page 1 of 2</span>
+          <button type="button" data-page-step="1" aria-controls="projects-list">Next</button>
+        </nav>
       </section>
       <section id="panel-photography" role="tabpanel" aria-labelledby="tab-photography" tabindex="0" hidden>
         <h2 class="section-title" id="photography-title">Photography</h2>
@@ -129,17 +207,44 @@
   </div>
   <script>
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
-    function showSection(name, { updateUrl = false, focusTab = false } = {}) {
+    const listings = new Map(Array.from(document.querySelectorAll('[data-paginated-list]'), list => {
+      const name = list.dataset.paginatedList;
+      const items = Array.from(list.children).filter(item => item.hasAttribute('data-page-item'));
+      const pageSize = Math.max(1, Number(list.dataset.pageSize) || 1);
+      return [name, { items, pageSize, page: 1, total: Math.max(1, Math.ceil(items.length / pageSize)), controls: document.querySelector('[data-pagination="' + name + '"]') }];
+    }));
+    function renderPage(name, requestedPage) {
+      const listing = listings.get(name);
+      if (!listing) return;
+      const page = Number(requestedPage);
+      listing.page = Math.min(listing.total, Math.max(1, Number.isSafeInteger(page) ? page : 1));
+      listing.items.forEach((item, index) => {
+        item.hidden = Math.floor(index / listing.pageSize) + 1 !== listing.page;
+      });
+      listing.controls.hidden = listing.total <= 1;
+      listing.controls.querySelector('[data-page-step="-1"]').disabled = listing.page === 1;
+      listing.controls.querySelector('[data-page-step="1"]').disabled = listing.page === listing.total;
+      listing.controls.querySelector('.page-status').textContent = 'Page ' + listing.page + ' of ' + listing.total;
+    }
+    function routeFor(name) {
+      const page = listings.get(name)?.page || 1;
+      return '#' + name + (page > 1 ? '?page=' + page : '');
+    }
+    function updateRoute(name, replace = false) {
+      const hash = routeFor(name);
+      if (location.hash !== hash) history[replace ? 'replaceState' : 'pushState'](null, '', hash);
+    }
+    function showSection(name, { updateUrl = false, focusTab = false, page } = {}) {
       const active = tabs.find(tab => tab.dataset.section === name) || tabs[0];
+      const section = active.dataset.section;
       tabs.forEach(tab => {
         const selected = tab === active;
         tab.setAttribute('aria-selected', String(selected));
         tab.tabIndex = selected ? 0 : -1;
         document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
       });
-      if (updateUrl && location.hash !== '#' + active.dataset.section) {
-        history.pushState(null, '', '#' + active.dataset.section);
-      }
+      if (listings.has(section)) renderPage(section, page ?? listings.get(section).page);
+      if (updateUrl) updateRoute(section);
       if (focusTab) active.focus();
     }
     tabs.forEach((tab, index) => {
@@ -155,10 +260,22 @@
         showSection(tabs[next].dataset.section, { updateUrl: true, focusTab: true });
       });
     });
+    listings.forEach((listing, name) => {
+      renderPage(name, 1);
+      listing.controls.querySelectorAll('[data-page-step]').forEach(button => {
+        button.addEventListener('click', () => {
+          renderPage(name, listing.page + Number(button.dataset.pageStep));
+          updateRoute(name);
+        });
+      });
+    });
     function restoreSection() {
-      const name = location.hash.slice(1);
+      const [name, query = ''] = location.hash.slice(1).split('?');
       if (name === 'content') return;
-      showSection(name);
+      const requestedPage = new URLSearchParams(query).get('page');
+      const page = requestedPage !== null && /^\d+$/.test(requestedPage) ? Number(requestedPage) : 1;
+      showSection(name, { page });
+      if (listings.has(name)) updateRoute(name, true);
     }
     window.addEventListener('popstate', restoreSection);
     window.addEventListener('hashchange', restoreSection);
