@@ -120,6 +120,12 @@
                 <span class="entry-title">Five entries at a time</span><span class="entry-meta">Website notes</span>
               </button>
             </li>
+            <li data-page-item data-entry-id="designing-a-quiet-reading-room">
+              <button type="button" class="entry-button" id="writing-entry-designing-a-quiet-reading-room" aria-controls="writing-detail-designing-a-quiet-reading-room" aria-pressed="false"><span class="entry-title">Designing a quiet reading room</span><span class="entry-meta">Design notes</span></button>
+            </li>
+            <li data-page-item data-entry-id="an-archive-that-can-grow">
+              <button type="button" class="entry-button" id="writing-entry-an-archive-that-can-grow" aria-controls="writing-detail-an-archive-that-can-grow" aria-pressed="false"><span class="entry-title">An archive that can grow</span><span class="entry-meta">Website notes</span></button>
+            </li>
             </ul>
             <nav class="pagination" data-pagination="writing" aria-label="Writing pagination">
           <button type="button" data-page-step="-1" aria-controls="writing-list" disabled>Previous</button>
@@ -166,6 +172,22 @@
               <p class="detail-meta">Website notes</p>
               <p>A small list gives each entry room to be read. Five titles or projects make a useful page: enough to browse without turning a growing archive into one continuous scroll.</p>
             <p>Previous and Next stay below the list. At either end, the unavailable direction is disabled. The final page contains the remaining entries, even when that means it is shorter than the first.</p>
+            </article>
+            <article id="writing-detail-designing-a-quiet-reading-room" data-detail aria-labelledby="writing-detail-designing-a-quiet-reading-room-title" tabindex="0" hidden>
+              <h3 id="writing-detail-designing-a-quiet-reading-room-title">Designing a quiet reading room</h3>
+              <p class="detail-meta">Design notes</p>
+              <h4 id="writing-designing-principle">A principle of restraint</h4><p>A personal site should leave enough silence around its words. The layout begins with generous margins, a narrow measure, and a small set of controls. These choices make the page feel calm before any decoration is added.</p>
+              <h5 id="writing-designing-space">Space around the frame</h5><p>Spacing is part of the reading rhythm. A paragraph needs room to end, an image needs room to breathe, and a link needs a clear place to land. Repeating these intervals gives a long page a steady pace.</p>
+              <h4 id="writing-designing-hierarchy">A visible hierarchy</h4><p>Headings provide landmarks for a reader who is scanning. The largest heading introduces the essay, the next level names a section, and the smallest level marks a detail inside that section. Each level is smaller while remaining recognizably related.</p>
+              <h5 id="writing-designing-test">Testing the rhythm</h5><p>Reading the article at several widths reveals where the rhythm breaks. A title that wraps, a caption that crowds an image, or a directory item that becomes too small is a signal to adjust the spacing rather than add another visual treatment.</p>
+            </article>
+            <article id="writing-detail-an-archive-that-can-grow" data-detail aria-labelledby="writing-detail-an-archive-that-can-grow-title" tabindex="0" hidden>
+              <h3 id="writing-detail-an-archive-that-can-grow-title">An archive that can grow</h3>
+              <p class="detail-meta">Website notes</p>
+              <h4 id="writing-archive-small-start">Start with a small shelf</h4><p>An archive becomes useful when it is easy to return to. A short list of carefully named entries is more welcoming than a complete dump of every draft. The first shelf should make the shape of the collection clear.</p>
+              <h5 id="writing-archive-names">Names that explain themselves</h5><p>Titles carry the first piece of navigation. They should describe the subject in ordinary language, with a subtitle that adds context without competing with the title.</p>
+              <h4 id="writing-archive-structure">Keep the structure predictable</h4><p>Each entry follows the same reading pattern: title, category, opening thought, and a few sections that develop it. Consistency lets readers spend their attention on the ideas rather than learning a new interface each time.</p>
+              <h5 id="writing-archive-next">Leave room for the next page</h5><p>Pagination makes growth visible. Five entries fit comfortably on one page, while the next page waits without changing the position of the controls. A small archive can therefore grow without becoming visually crowded.</p>
             </article>
           </div>
         </div>
@@ -280,7 +302,7 @@
     document.querySelectorAll('.photo-button').forEach(button => button.addEventListener('click', () => {
       const key = button.dataset.photo; document.querySelectorAll('.photo-button').forEach(b => { b.classList.toggle('is-selected', b === button); b.setAttribute('aria-pressed', String(b === button)); }); document.querySelectorAll('[data-photo-detail]').forEach(detail => { detail.hidden = detail.dataset.photoDetail !== key; });
     }));
-    document.querySelectorAll('.writing-article').forEach(article => { const heading = article.querySelector('h3'); const toc = article.querySelector('.article-toc'); if (heading && toc) { toc.querySelector('a').href = '#' + heading.id; toc.querySelector('a').textContent = heading.textContent; } });
+    document.querySelectorAll('#panel-writing [data-detail]').forEach(article => { let toc = article.querySelector('.article-toc'); if (!toc) { toc = document.createElement('nav'); toc.className = 'article-toc'; toc.setAttribute('aria-label','Article contents'); article.insertBefore(toc, article.querySelector('h3').nextSibling); } toc.innerHTML = ''; article.querySelectorAll('h3,h4,h5').forEach(heading => { const a=document.createElement('a'); a.className='toc-level-'+heading.tagName.slice(1); a.href='#'+heading.id; a.textContent=heading.textContent; toc.appendChild(a); }); });
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
     const listings = new Map(Array.from(document.querySelectorAll('[data-paginated-list]'), list => {
       const name = list.dataset.paginatedList;
