@@ -128,8 +128,9 @@
         </nav>
           </div>
           <div class="reader-detail" data-reader="writing">
-            <article id="writing-detail-building-a-personal-website-one-decision-at-a-time" data-detail aria-labelledby="writing-detail-building-a-personal-website-one-decision-at-a-time-title" tabindex="0">
+            <article class="writing-article" id="writing-detail-building-a-personal-website-one-decision-at-a-time" data-detail aria-labelledby="writing-detail-building-a-personal-website-one-decision-at-a-time-title" tabindex="0">
               <h3 id="writing-detail-building-a-personal-website-one-decision-at-a-time-title">Building a personal website, one decision at a time</h3>
+              <nav class="article-toc" aria-label="Article contents"><a class="toc-level-3" href="#writing-detail-building-a-personal-website-one-decision-at-a-time-title">Contents</a></nav>
               <p class="detail-meta">Website notes</p>
               <p>This website began with a white background and a preference for serif type. The first version borrowed too much from an academic paper: running headers, numbered sections, and a page number. Removing those details made room for the content itself.</p>
             <p>The current version uses Times New Roman. The name and navigation sit in the center, with bold type for headings and an underline for the active section. Only one section is visible at a time, so the homepage can remain a short introduction.</p>
@@ -279,6 +280,7 @@
     document.querySelectorAll('.photo-button').forEach(button => button.addEventListener('click', () => {
       const key = button.dataset.photo; document.querySelectorAll('.photo-button').forEach(b => { b.classList.toggle('is-selected', b === button); b.setAttribute('aria-pressed', String(b === button)); }); document.querySelectorAll('[data-photo-detail]').forEach(detail => { detail.hidden = detail.dataset.photoDetail !== key; });
     }));
+    document.querySelectorAll('.writing-article').forEach(article => { const heading = article.querySelector('h3'); const toc = article.querySelector('.article-toc'); if (heading && toc) { toc.querySelector('a').href = '#' + heading.id; toc.querySelector('a').textContent = heading.textContent; } });
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
     const listings = new Map(Array.from(document.querySelectorAll('[data-paginated-list]'), list => {
       const name = list.dataset.paginatedList;
