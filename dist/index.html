@@ -59,6 +59,7 @@
     [data-page-item] { grid-column:1; }
     /* Pages share row tracks so the pager clears the longest row at every width. */
     [data-paginated-list] > [hidden] { display:block !important; visibility:hidden; }
+    [data-paginated-list] > .outside-folder[hidden] { display:none !important; }
     #panel-about, #panel-contact { max-width:46rem; }
     #panel-writing > .section-title, #panel-writing > .reader-layout { max-width:52rem; }
     #panel-writing > .reader-layout { display:block; }
@@ -122,6 +123,7 @@
     @media print { .page { display:block; max-width:none; padding:0; } .site-sidebar { position:static; max-height:none; margin-bottom:1em; } .site-sidebar [role="tablist"], .menu-toggle, .skip, .reader-sidebar { display:none; } .reader-layout { display:block; } }
   </style>
   <link rel="stylesheet" href="reader.css">
+  <link rel="stylesheet" href="folders.css">
   <script defer src="highlights.js"></script>
 </head>
 <body id="top">
@@ -148,6 +150,13 @@
       </section>
       <section id="panel-writing" role="tabpanel" aria-labelledby="tab-writing" tabindex="0" hidden>
         <h2 class="section-title">Writing</h2>
+        <div class="folder-browser">
+          <nav id="writing-folders" aria-label="Writing folders"></nav>
+          <div class="folder-location">
+            <a id="writing-all" href="#writing">All articles</a>
+            <span id="folder-path" hidden><span aria-hidden="true"> / </span><strong></strong></span>
+          </div>
+        </div>
         <div class="reading-tools" hidden>
           <button id="back-to-writing" type="button">Back to Writing</button>
           <div class="mark-actions" role="group" aria-label="Selected text">
@@ -159,45 +168,45 @@
         <div class="reader-layout">
           <div class="reader-sidebar">
             <ul id="writing-list" class="entry-list" data-paginated-list="writing" data-page-size="5" aria-label="Writing entries">
-            <li data-page-item data-entry-id="camera-geometry" lang="zh-CN">
+            <li data-page-item data-entry-id="camera-geometry" data-folder="camera-studies" lang="zh-CN">
               <a class="entry-button" id="writing-entry-camera-geometry" aria-controls="writing-detail-camera-geometry" href="#writing?item=camera-geometry">
                 <span class="entry-title">从一束光到一个三维点</span><span class="entry-meta">相机原理复习笔记</span>
               </a>
             </li>
-            <li data-page-item data-entry-id="building-a-personal-website-one-decision-at-a-time">
+            <li data-page-item data-entry-id="building-a-personal-website-one-decision-at-a-time" data-folder="website-notes">
               <a class="entry-button" id="writing-entry-building-a-personal-website-one-decision-at-a-time" aria-controls="writing-detail-building-a-personal-website-one-decision-at-a-time" href="#writing?item=building-a-personal-website-one-decision-at-a-time">
                 <span class="entry-title">Building a personal website, one decision at a time</span><span class="entry-meta">Website notes</span>
               </a>
             </li>
-            <li data-page-item data-entry-id="a-photograph-needs-a-little-space">
+            <li data-page-item data-entry-id="a-photograph-needs-a-little-space" data-folder="photography">
               <a class="entry-button" id="writing-entry-a-photograph-needs-a-little-space" aria-controls="writing-detail-a-photograph-needs-a-little-space" href="#writing?item=a-photograph-needs-a-little-space">
                 <span class="entry-title">A photograph needs a little space</span><span class="entry-meta">Photography notes</span>
               </a>
             </li>
-            <li data-page-item data-entry-id="choosing-one-typeface">
+            <li data-page-item data-entry-id="choosing-one-typeface" data-folder="design">
               <a class="entry-button" id="writing-entry-choosing-one-typeface" aria-controls="writing-detail-choosing-one-typeface" href="#writing?item=choosing-one-typeface">
                 <span class="entry-title">Choosing one typeface</span><span class="entry-meta">Typography</span>
               </a>
             </li>
-            <li data-page-item data-entry-id="keeping-an-image-in-proportion">
+            <li data-page-item data-entry-id="keeping-an-image-in-proportion" data-folder="photography">
               <a class="entry-button" id="writing-entry-keeping-an-image-in-proportion" aria-controls="writing-detail-keeping-an-image-in-proportion" href="#writing?item=keeping-an-image-in-proportion">
                 <span class="entry-title">Keeping an image in proportion</span><span class="entry-meta">Photography notes</span>
               </a>
             </li>
-            <li data-page-item data-entry-id="a-link-back-to-the-same-place">
+            <li data-page-item data-entry-id="a-link-back-to-the-same-place" data-folder="website-notes">
               <a class="entry-button" id="writing-entry-a-link-back-to-the-same-place" aria-controls="writing-detail-a-link-back-to-the-same-place" href="#writing?item=a-link-back-to-the-same-place">
                 <span class="entry-title">A link back to the same place</span><span class="entry-meta">Website notes</span>
               </a>
             </li>
-            <li data-page-item data-entry-id="five-entries-at-a-time" hidden>
+            <li data-page-item data-entry-id="five-entries-at-a-time" data-folder="website-notes" hidden>
               <a class="entry-button" id="writing-entry-five-entries-at-a-time" aria-controls="writing-detail-five-entries-at-a-time" href="#writing?item=five-entries-at-a-time">
                 <span class="entry-title">Five entries at a time</span><span class="entry-meta">Website notes</span>
               </a>
             </li>
-            <li data-page-item data-entry-id="designing-a-quiet-reading-room">
+            <li data-page-item data-entry-id="designing-a-quiet-reading-room" data-folder="design">
               <a class="entry-button" id="writing-entry-designing-a-quiet-reading-room" aria-controls="writing-detail-designing-a-quiet-reading-room" href="#writing?item=designing-a-quiet-reading-room"><span class="entry-title">Designing a quiet reading room</span><span class="entry-meta">Design notes</span></a>
             </li>
-            <li data-page-item data-entry-id="an-archive-that-can-grow">
+            <li data-page-item data-entry-id="an-archive-that-can-grow" data-folder="website-notes">
               <a class="entry-button" id="writing-entry-an-archive-that-can-grow" aria-controls="writing-detail-an-archive-that-can-grow" href="#writing?item=an-archive-that-can-grow"><span class="entry-title">An archive that can grow</span><span class="entry-meta">Website notes</span></a>
             </li>
             </ul>
@@ -514,26 +523,91 @@
       const items = Array.from(list.children).filter(item => item.hasAttribute('data-page-item'));
       const pageSize = Math.max(1, Number(list.dataset.pageSize) || 5);
       const buttons = items.map(item => item.querySelector('.entry-button'));
-      items.forEach((item, index) => { item.style.gridRow = String((index % pageSize) + 1); });
       const details = buttons.map(button => document.getElementById(button.getAttribute('aria-controls')));
-      return [name, { items, buttons, details, pageSize, page: 1, selected: 0, selectedByPage: new Map(), total: Math.max(1, Math.ceil(items.length / pageSize)), controls: document.querySelector('[data-pagination="' + name + '"]') }];
+      const controls = document.querySelector('[data-pagination="' + name + '"]');
+      return [name, { items, buttons, details, pageSize, page:1, selected:0, folder:null, selectedByPage:new Map(), controls }];
     }));
-    function renderPage(name, requestedPage, requestedEntry) {
+    const folderNav = document.getElementById('writing-folders');
+    const folders = new Map([
+      ['website-notes', { name:'Website notes', hue:205 }],
+      ['photography',   { name:'Photography', hue:147 }],
+      ['design',        { name:'Design', hue:271 }],
+      ['camera-studies',{ name:'Camera studies', hue:36 }]
+    ]);
+    const writingItems = listings.get('writing').items;
+    for (const [slug, folder] of folders) {
+      const count = writingItems.filter(item => item.dataset.folder === slug).length;
+      if (!count) continue;
+      const link = document.createElement('a');
+      link.className = 'folder-link';
+      link.href = '#writing?folder=' + slug;
+      link.dataset.folder = slug;
+      link.style.setProperty('--folder-hue', folder.hue);
+      const icon = document.createElement('span');
+      icon.className = 'folder-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.className = 'folder-name';
+      label.textContent = folder.name;
+      const countLabel = document.createElement('span');
+      countLabel.className = 'folder-count';
+      countLabel.textContent = count + (count === 1 ? ' article' : ' articles');
+      link.append(icon, label, countLabel);
+      folderNav.append(link);
+    }
+    function showFolderPath(slug) {
+      for (const link of folderNav.children) {
+        if (link.dataset.folder === slug) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+      const path = document.getElementById('folder-path');
+      path.hidden = !slug;
+      path.querySelector('strong').textContent = folders.get(slug)?.name || '';
+      const all = document.getElementById('writing-all');
+      if (slug) all.removeAttribute('aria-current');
+      else all.setAttribute('aria-current', 'page');
+    }
+    function renderPage(name, requestedPage, requestedEntry, folder) {
       const listing = listings.get(name);
       if (!listing) return;
+      const requestedIndex = listing.items.findIndex(item => item.dataset.entryId === requestedEntry);
+      const scope = folder === undefined ? listing.folder : folder;
+      const validScope = name === 'writing' && folders.has(scope) &&
+        (requestedIndex < 0 || listing.items[requestedIndex].dataset.folder === scope);
+      const activeFolder = validScope ? scope : null;
+      if (listing.folder !== activeFolder) listing.selectedByPage.clear();
+      listing.folder = activeFolder;
+
+      const indices = [];
+      listing.items.forEach((item, index) => {
+        if (activeFolder && item.dataset.folder !== activeFolder) return;
+        indices.push(index);
+      });
+      listing.total = Math.max(1, Math.ceil(indices.length / listing.pageSize));
       const page = Number(requestedPage);
       listing.page = Math.min(listing.total, Math.max(1, Number.isSafeInteger(page) ? page : 1));
-      const requestedIndex = requestedEntry ? listing.items.findIndex(item => item.dataset.entryId === requestedEntry) : -1;
-      if (requestedIndex >= 0) listing.page = Math.floor(requestedIndex / listing.pageSize) + 1;
-      const first = (listing.page - 1) * listing.pageSize;
+      if (requestedIndex >= 0) listing.page = Math.floor(indices.indexOf(requestedIndex) / listing.pageSize) + 1;
+      const first = indices[(listing.page - 1) * listing.pageSize];
       listing.selected = requestedIndex >= 0 ? requestedIndex : (requestedEntry === undefined ? listing.selectedByPage.get(listing.page) ?? first : first);
       listing.selectedByPage.set(listing.page, listing.selected);
+      const positions = new Map(indices.map((index, position) => [index, position]));
       listing.items.forEach((item, index) => {
-        item.hidden = Math.floor(index / listing.pageSize) + 1 !== listing.page;
+        const position = positions.get(index);
+        item.classList.toggle('outside-folder', position === undefined);
+        item.hidden = position === undefined || Math.floor(position / listing.pageSize) + 1 !== listing.page;
+        if (position !== undefined) item.style.gridRow = String(position % listing.pageSize + 1);
         const selected = index === listing.selected;
-        if (name !== 'writing') listing.buttons[index].setAttribute('aria-pressed', String(selected));
+        if (name === 'writing') {
+          const params = new URLSearchParams();
+          if (activeFolder) params.set('folder', activeFolder);
+          params.set('item', item.dataset.entryId);
+          listing.buttons[index].href = '#writing?' + params;
+        } else {
+          listing.buttons[index].setAttribute('aria-pressed', String(selected));
+        }
         listing.details[index].hidden = !selected;
       });
+      if (name === 'writing') showFolderPath(activeFolder);
       listing.controls.hidden = listing.total <= 1;
       listing.controls.querySelector('[data-page-step="-1"]').disabled = listing.page === 1;
       listing.controls.querySelector('[data-page-step="1"]').disabled = listing.page === listing.total;
@@ -543,6 +617,7 @@
       const listing = listings.get(name);
       const params = new URLSearchParams();
       if (listing) {
+        if (listing.folder) params.set('folder', listing.folder);
         if (listing.page > 1) params.set('page', listing.page);
         const showItem = name === 'writing' ? document.body.classList.contains('reading') : listing.selected !== (listing.page - 1) * listing.pageSize;
         if (showItem) params.set('item', listing.items[listing.selected].dataset.entryId);
@@ -554,7 +629,7 @@
       const hash = routeFor(name);
       if (location.hash !== hash) history[replace ? 'replaceState' : 'pushState'](null, '', hash);
     }
-    function showSection(name, { updateUrl = false, focusTab = false, page, entryId } = {}) {
+    function showSection(name, { updateUrl = false, focusTab = false, page, entryId, folder } = {}) {
       const active = tabs.find(tab => tab.dataset.section === name) || tabs[0];
       const section = active.dataset.section;
       tabs.forEach(tab => {
@@ -563,7 +638,7 @@
         tab.tabIndex = selected ? 0 : -1;
         document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
       });
-      if (listings.has(section)) renderPage(section, page ?? listings.get(section).page, entryId);
+      if (listings.has(section)) renderPage(section, page ?? listings.get(section).page, entryId, folder);
       const reading = section === 'writing' && !!entryId && listings.get('writing').items.some(item => item.dataset.entryId === entryId);
       document.body.classList.toggle('reading', reading);
       document.querySelector('.reading-tools').hidden = !reading;
@@ -654,7 +729,9 @@
       const target = document.getElementById(link.hash.slice(1));
       if (!target || !link.closest('article').contains(target)) return;
       event.preventDefault();
-      history.replaceState(history.state, '', link.hash);
+      const writing = listings.get('writing');
+      const route = writing.folder ? routeFor('writing') + '&heading=' + encodeURIComponent(target.id) : link.hash;
+      history.replaceState(history.state, '', route);
       target.scrollIntoView();
     });
     function restoreSection() {
@@ -667,7 +744,7 @@
         const writing = listings.get('writing');
         const index = writing.details.indexOf(article);
         if (index >= 0) {
-          showSection('writing', { entryId: writing.items[index].dataset.entryId });
+          showSection('writing', { entryId: writing.items[index].dataset.entryId, folder:null });
           heading.scrollIntoView();
           return;
         }
@@ -675,8 +752,14 @@
       const params = new URLSearchParams(query);
       const requestedPage = params.get('page');
       const page = requestedPage !== null && /^\d+$/.test(requestedPage) ? Number(requestedPage) : 1;
-      showSection(name, { page, entryId: params.get('item') });
-      if (listings.has(name)) updateRoute(name, true);
+      showSection(name, { page, entryId: params.get('item'), folder:params.get('folder') });
+      const target = document.getElementById(params.get('heading') || '');
+      if (target && document.body.classList.contains('reading') &&
+          target.closest('article') === listings.get('writing').details[listings.get('writing').selected]) {
+        target.scrollIntoView();
+      } else if (listings.has(name)) {
+        updateRoute(name, true);
+      }
       if (name === 'writing' && previousArticle !== null && !document.body.classList.contains('reading')) {
         listings.get('writing').buttons[previousArticle].focus({ preventScroll:true });
       }
