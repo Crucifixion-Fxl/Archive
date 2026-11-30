@@ -125,11 +125,11 @@
               <a class="entry-button" id="writing-entry-an-archive-that-can-grow" aria-controls="writing-detail-an-archive-that-can-grow" href="#writing?item=an-archive-that-can-grow"><span class="entry-title">An archive that can grow</span><span class="entry-meta">Website notes</span></a>
             </li>
             </ul>
-            <nav class="pagination" data-pagination="writing" aria-label="Writing pagination">
-          <button type="button" data-page-step="-1" aria-controls="writing-list" disabled>Previous</button>
-          <span class="page-status" role="status" aria-live="polite" aria-atomic="true">Page 1 of 2</span>
-          <button type="button" data-page-step="1" aria-controls="writing-list">Next</button>
-        </nav>
+            <nav class="pagination" data-pagination="writing" aria-label="Writing pagination" hidden>
+              <button type="button" data-page-step="-1" aria-controls="writing-list" aria-label="Previous page" title="Previous page" disabled>‹</button>
+              <span class="page-status" role="status" aria-live="polite" aria-atomic="true"></span>
+              <button type="button" data-page-step="1" aria-controls="writing-list" aria-label="Next page" title="Next page" disabled>›</button>
+            </nav>
           </div>
           <div class="reader-detail" data-reader="writing">
             <article class="camera-notes" id="writing-detail-camera-geometry" data-detail aria-labelledby="writing-detail-camera-geometry-title" tabindex="0" lang="zh-CN">
@@ -333,11 +333,11 @@
               </button>
             </li>
             </ul>
-            <nav class="pagination" data-pagination="projects" aria-label="Projects pagination">
-          <button type="button" data-page-step="-1" aria-controls="projects-list" disabled>Previous</button>
-          <span class="page-status" role="status" aria-live="polite" aria-atomic="true">Page 1 of 2</span>
-          <button type="button" data-page-step="1" aria-controls="projects-list">Next</button>
-        </nav>
+            <nav class="pagination" data-pagination="projects" aria-label="Projects pagination" hidden>
+              <button type="button" data-page-step="-1" aria-controls="projects-list" aria-label="Previous page" title="Previous page" disabled>‹</button>
+              <span class="page-status" role="status" aria-live="polite" aria-atomic="true"></span>
+              <button type="button" data-page-step="1" aria-controls="projects-list" aria-label="Next page" title="Next page" disabled>›</button>
+            </nav>
           </div>
           <div class="reader-detail" data-reader="projects">
             <article id="projects-detail-personal-website" data-detail aria-labelledby="projects-detail-personal-website-title" tabindex="0">
@@ -391,9 +391,9 @@
             <li data-page-item data-entry-id="landmannalaugar"><button aria-controls="photography-detail-landmannalaugar" class="entry-button photo-button" data-photo="landmannalaugar" aria-pressed="false"><span class="entry-title">Landmannalaugar, Iceland</span><span class="entry-meta">August 12, 2020</span></button></li>
           </ul>
             <nav class="pagination" data-pagination="photography" aria-label="Photography pagination" hidden>
-              <button type="button" data-page-step="-1" aria-controls="photography-list" disabled>Previous</button>
-              <span class="page-status" role="status" aria-live="polite"></span>
-              <button type="button" data-page-step="1" aria-controls="photography-list">Next</button>
+              <button type="button" data-page-step="-1" aria-controls="photography-list" aria-label="Previous page" title="Previous page" disabled>‹</button>
+              <span class="page-status" role="status" aria-live="polite" aria-atomic="true"></span>
+              <button type="button" data-page-step="1" aria-controls="photography-list" aria-label="Next page" title="Next page" disabled>›</button>
             </nav>
           </div>
           <div class="reader-detail photo-detail">
@@ -557,7 +557,7 @@
         listing.details[index].hidden = !selected;
       });
       if (name === 'writing') showWritingFolder(activeFolder);
-      listing.controls.hidden = name === 'writing' && !activeFolder;
+      listing.controls.hidden = listing.total <= 1 || (name === 'writing' && !activeFolder);
       listing.controls.querySelector('[data-page-step="-1"]').disabled = listing.page === 1;
       listing.controls.querySelector('[data-page-step="1"]').disabled = listing.page === listing.total;
       listing.controls.querySelector('.page-status').textContent = 'Page ' + listing.page + ' of ' + listing.total;
