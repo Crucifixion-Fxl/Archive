@@ -1,16 +1,28 @@
 # Archive
 
-A static personal website with writing, projects, and photography.
+[Xiao Long, Feng’s personal website](https://crucifixion-fxl.github.io/Archive/) collects writing, projects and photographs.
 
-Website: https://crucifixion-fxl.github.io/Archive/
+The desktop homepage opens the About note in Quiet’s browser notebook. Select the library name in the sidebar to see its folders, or use **Settings → Appearance** to change the window and document themes. **Reader** opens the published HTML version of the current item. Phones and existing article links open in that reading view directly. Its **Appearance** control uses the same preferences.
+
+The first visit uses Light, with a white reading surface. System follows the device appearance. Theme choices are stored in the current browser. Personal highlights in the HTML reader and personal edits in the notebook are stored locally in their respective views.
 
 ## Local preview
 
-Run `python3 -m http.server 4317 --directory dist`, then open http://localhost:4317/.
+```sh
+python3 scripts/build-quiet-library.py
+python3 -m http.server 4317 --directory dist
+```
 
-## Publishing
+Open [the homepage](http://localhost:4317/) or [the notebook’s folder view](http://localhost:4317/quiet/).
 
-Edit `dist/index.html` and assets in `dist/images/`. Commit and push to `main`.
-GitHub Actions publishes only `dist/` to GitHub Pages. `.openai/hosting.json` is retained from the previous hosting setup and is not included in the published website.
+## Update the archive
 
-The credited Iceland photographs remain layout samples; their source and license links are included in their captions.
+Edit the content in `dist/archive.html`. For a photograph, add its image under `dist/images/` and a corresponding list entry and figure in the Photography section. Use the same entry ID for both. The current Iceland photographs are credited examples.
+
+Run `python3 scripts/build-quiet-library.py` to update the local notebook from the HTML. A push to `main` regenerates the notebook and publishes `dist/` with GitHub Pages.
+
+## Notebook runtime
+
+The desktop notebook uses [Quiet at revision 980dafa](https://github.com/s1dashu/quiet-md/tree/980dafa5964b445aec9c488d0e699a9bfab3f9bf). The static distribution includes its browser runtime, fonts and [third-party notices](dist/quiet/licenses/Archive.txt). Archive uses Lucide replacements for upstream icons with separate distribution terms.
+
+To rebuild the runtime, install the versions listed in [the build script](scripts/build-quiet-runtime.sh) and run `bash scripts/build-quiet-runtime.sh`. Editing website content only requires the Python library build above.

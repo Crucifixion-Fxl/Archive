@@ -1,0 +1,14 @@
+Archive's browser notebook uses Quiet by s1dashu at
+https://github.com/s1dashu/quiet-md/tree/980dafa5964b445aec9c488d0e699a9bfab3f9bf.
+
+The distribution replaces the 82 shell and 24 editor Nucleo assets with
+Lucide 1.84.0 icons and uses Quiet's MIT folder artwork for its app icon.
+Modifications to the browser and original source revision are documented at
+https://github.com/Crucifixion-Fxl/Archive/tree/main/scripts.
+
+Quiet-upstream-notices.md describes the origin of the upstream assets.
+Rust-notices.txt contains component notices from the browser dependency tree.
+The board fonts (Excalidraw Font Authors), KaTeX fonts, GPUI (Zed Industries),
+and Lucide/Feather icons have accompanying license texts. The licenses for Inter and JetBrains Mono are included
+alongside the fonts in ../fonts/. The Excalidraw board icons derive from Excalidraw (MIT,
+Copyright Excalidraw) and Tabler Icons (MIT, Copyright Paweł Kuna).

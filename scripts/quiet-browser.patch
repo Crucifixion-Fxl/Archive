@@ -1,0 +1,265 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 5dd995a..a1cbfe5 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -75,7 +75,7 @@ futures = "0.3"
+ uuid = { version = "1.28.0", features = ["v4", "js"] }
+ sys-locale = { version = "0.3.2", features = ["js"] }
+ wasm-bindgen = "0.2"
+-web-sys = { version = "0.3", features = ["Window", "Navigator", "Location", "Document", "Element", "Request", "Response", "Url", "UrlSearchParams"] }
++web-sys = { version = "0.3", features = ["Window", "Navigator", "Location", "Document", "Element", "Request", "Response", "Storage", "Url", "UrlSearchParams"] }
+ js-sys = "0.3"
+ wasm-bindgen-futures = "0.4"
+ 
+diff --git a/crates/core/src/vfs.rs b/crates/core/src/vfs.rs
+index 0b08498..3d75697 100644
+--- a/crates/core/src/vfs.rs
++++ b/crates/core/src/vfs.rs
+@@ -171,6 +171,14 @@ mod mem {
+ 
+     static NODES: LazyLock<Mutex<BTreeMap<PathBuf, Node>>> = LazyLock::new(|| Mutex::new(BTreeMap::from([(PathBuf::from("/"), Node::Dir(SystemTime::now()))])));
+ 
++    // A browser host can persist changes after the current filesystem operation finishes.
++    static ON_CHANGE: Mutex<Option<fn(&Path)>> = Mutex::new(None);
++    pub fn on_change(listener: fn(&Path)) { *ON_CHANGE.lock().unwrap() = Some(listener); }
++    fn changed(path: &Path) {
++        let listener = *ON_CHANGE.lock().unwrap();
++        if let Some(listener) = listener { listener(path); }
++    }
++
+     fn norm(p: &Path) -> PathBuf {
+         let mut out = PathBuf::from("/");
+         for c in p.components() {
+@@ -279,7 +287,9 @@ mod mem {
+             m.insert(p.clone(), Node::File(Arc::new(Mutex::new(contents.as_ref().to_vec())), SystemTime::now()));
+             arrived(&p);
+             Ok(())
+-        })
++        })?;
++        changed(&p);
++        Ok(())
+     }
+     pub fn create_dir<P: AsRef<Path>>(p: P) -> io::Result<()> {
+         let p = norm(p.as_ref());
+@@ -309,7 +319,9 @@ mod mem {
+             Some(Node::File(..)) => { m.remove(&p); Ok(()) }
+             Some(Node::Dir(_)) => Err(io::Error::new(io::ErrorKind::IsADirectory, "is a directory")),
+             None => Err(not_found(&p)),
+-        })
++        })?;
++        changed(&p);
++        Ok(())
+     }
+     pub fn remove_dir<P: AsRef<Path>>(p: P) -> io::Result<()> {
+         let p = norm(p.as_ref());
+@@ -328,7 +340,9 @@ mod mem {
+             for k in gone { m.remove(&k); }
+             m.remove(&p);
+             Ok(())
+-        })
++        })?;
++        changed(&p);
++        Ok(())
+     }
+     pub fn rename<P: AsRef<Path>, Q: AsRef<Path>>(from: P, to: Q) -> io::Result<()> {
+         let (from, to) = (norm(from.as_ref()), norm(to.as_ref()));
+@@ -349,7 +363,10 @@ mod mem {
+             }
+             for (k, n) in moved { m.insert(k, n); }
+             Ok(())
+-        })
++        })?;
++        changed(&from);
++        changed(&to);
++        Ok(())
+     }
+     pub fn copy<P: AsRef<Path>, Q: AsRef<Path>>(from: P, to: Q) -> io::Result<u64> {
+         let data = read(from)?;
+diff --git a/src/settings.rs b/src/settings.rs
+index 986e247..497876e 100644
+--- a/src/settings.rs
++++ b/src/settings.rs
+@@ -430,6 +430,8 @@ pub(crate) fn save(p: &Preferences) -> anyhow::Result<()> {
+         let look = crate::store::FolderLook { theme: Some(p.theme.clone()), feishu: Some(p.feishu), doc_family: Some(p.doc_family.clone()), doc_size: Some(p.doc_size.clone()) };
+         if crate::store::Store::look_at(&root) != look { crate::store::Store::save_look_at(&root, &look)?; }
+     }
++    #[cfg(target_family = "wasm")]
++    crate::web::remember_preferences(p);
+     apply(p.clone());
+     Ok(())
+ }
+diff --git a/src/web.rs b/src/web.rs
+index 20cce06..4ca9c3b 100644
+--- a/src/web.rs
++++ b/src/web.rs
+@@ -9,6 +9,9 @@ use std::borrow::Cow;
+ use wasm_bindgen::JsCast;
+ use wasm_bindgen_futures::JsFuture;
+ 
++#[path = "web_notes.rs"]
++mod notes;
++
+ /// Fonts next to the page, in `fonts/`: what the first screen draws with
+ /// (web/index.html preloads these, alongside the wasm)…
+ const FONTS: &[&str] = &["Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf", "JetBrainsMono-Regular.ttf"];
+@@ -36,6 +39,50 @@ fn library_url() -> String {
+     format!("libraries/{name}.qmdb")
+ }
+ 
++// Browser data is per deployed library even if several sites share this origin.
++fn browser_store(kind: &str) -> Option<(web_sys::Storage, String)> {
++    let window = web_sys::window()?;
++    let storage = window.local_storage().ok()??;
++    let base = window.document()?.base_uri().ok()??;
++    let library = web_sys::Url::new_with_base(&library_url(), &base).ok()?;
++    Some((storage, format!("quiet-md:{kind}:v1:{}", library.pathname())))
++}
++
++fn restore_preferences() {
++    let Some((storage, key)) = browser_store("preferences") else { return };
++    let Ok(Some(json)) = storage.get_item(&key) else { return };
++    let Ok(Some(saved)) = serde_json::from_str::<Option<serde_json::Map<String, serde_json::Value>>>(&json) else { return };
++    let path = store::Store::settings_dir().join("preferences.json");
++    // The HTML reader writes only appearance. Keep the library's other defaults.
++    let mut merged = fdl_core::vfs::read(&path).ok()
++        .and_then(|data| serde_json::from_slice::<serde_json::Map<_, _>>(&data).ok()).unwrap_or_default();
++    merged.extend(saved);
++    if let Ok(prefs) = serde_json::from_value::<crate::settings::Preferences>(merged.into())
++        && let Ok(data) = serde_json::to_vec(&prefs)
++    {
++        fdl_core::vfs::seed(&path, data);
++        let look = store::FolderLook { theme: Some(prefs.theme), feishu: Some(prefs.feishu),
++            doc_family: Some(prefs.doc_family), doc_size: Some(prefs.doc_size) };
++        if let Err(e) = store::Store::save_look_at(&store::Store::active_dir(), &look) {
++            log::warn!("Could not restore folder appearance: {e}");
++        }
++    }
++}
++
++pub(crate) fn remember_preferences(prefs: &crate::settings::Preferences) {
++    let Some(window) = web_sys::window() else { return };
++    if let Some((storage, key)) = browser_store("preferences")
++        && let Ok(json) = serde_json::to_string(prefs)
++        && let Err(error) = storage.set_item(&key, &json)
++    {
++        log::warn!("Browser preferences could not be saved: {error:?}");
++    }
++    if let Some(el) = window.document().and_then(|doc| doc.document_element()) {
++        let _ = el.set_attribute("data-archive-appearance", &prefs.appearance);
++    }
++    if let Ok(event) = web_sys::Event::new("archive-appearance") { let _ = window.dispatch_event(&event); }
++}
++
+ /// A bundle is a run of `[u32 LE path length][path][u32 LE data length][data]`,
+ /// paths relative to the library folder (see web/bundle.py); `QMZ1` and a zlib
+ /// stream of that run when it is packed (static hosts don't compress it).
+@@ -100,6 +147,8 @@ pub fn main() {
+             Ok(n) => log::info!("{n} files from {url}"),
+             Err(e) => { status(&e); log::error!("{e}"); return }
+         }
++        restore_preferences();
++        notes::start(&root);
+         register_lazy(&root, url.trim_end_matches(".qmdb"));
+         let fonts: Vec<Cow<'static, [u8]>> = fonts.into_iter().flatten().map(Cow::Owned).collect();
+         status("");
+diff --git a/src/web_notes.rs b/src/web_notes.rs
+new file mode 100644
+index 0000000..3fa1ceb
+--- /dev/null
++++ b/src/web_notes.rs
+@@ -0,0 +1,95 @@
++//! Browser-local note edits. Only changed text documents overlay the published library.
++//! Images, internal indexes and caches keep their normal loading behavior.
++use std::cell::{Cell, RefCell};
++use std::collections::BTreeMap;
++use std::path::{Component, Path, PathBuf};
++use fdl_core::vfs;
++
++type Notes = BTreeMap<String, String>;
++type Edits = BTreeMap<String, Option<String>>;
++
++struct Notebook { root: PathBuf, published: Notes, last: Notes }
++thread_local! {
++    static NOTEBOOK: RefCell<Option<Notebook>> = const { RefCell::new(None) };
++    static SCHEDULED: Cell<bool> = const { Cell::new(false) };
++}
++
++fn public_path(path: &Path) -> bool {
++    !path.as_os_str().is_empty() && path.components().all(|c| matches!(c,
++        Component::Normal(name) if name.to_str().is_some_and(|s| !s.starts_with('.'))))
++}
++
++fn is_note(path: &Path) -> bool {
++    path.extension().and_then(|s| s.to_str())
++        .is_some_and(|ext| matches!(ext.to_ascii_lowercase().as_str(), "xml" | "markdown" | "md"))
++}
++
++fn collect(root: &Path, dir: &Path, notes: &mut Notes) {
++    let Ok(entries) = vfs::read_dir(dir) else { return };
++    for entry in entries.flatten() {
++        let path = entry.path();
++        let Ok(relative) = path.strip_prefix(root) else { continue };
++        if !public_path(relative) { continue }
++        if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
++            collect(root, &path, notes);
++        } else if is_note(relative) && let Ok(data) = vfs::read_to_string(&path) {
++            notes.insert(relative.to_string_lossy().into_owned(), data);
++        }
++    }
++}
++
++fn stored(storage: &web_sys::Storage, key: &str) -> Edits {
++    storage.get_item(key).ok().flatten().and_then(|raw| serde_json::from_str(&raw).ok()).unwrap_or_default()
++}
++
++pub(super) fn start(root: &Path) {
++    let Some((storage, key)) = super::browser_store("notes") else { return };
++    let mut published = Notes::new();
++    collect(root, root, &mut published);
++    let mut last = published.clone();
++    for (name, data) in stored(&storage, &key) {
++        let relative = Path::new(&name);
++        if !public_path(relative) || !is_note(relative) { continue }
++        let path = root.join(relative);
++        match data {
++            Some(text) => { vfs::seed(&path, text.as_bytes().to_vec()); last.insert(name, text); }
++            None => { let _ = vfs::remove_file(path); last.remove(&name); }
++        }
++    }
++    NOTEBOOK.with(|b| b.replace(Some(Notebook { root: root.into(), published, last })));
++    vfs::on_change(on_change);
++}
++
++fn on_change(path: &Path) {
++    let relevant = NOTEBOOK.with_borrow(|state| state.as_ref().is_some_and(|b|
++        path.strip_prefix(&b.root).is_ok_and(public_path)));
++    if !relevant || SCHEDULED.with(|v| v.replace(true)) { return }
++    // A rename or a move may change several paths. Inspect the completed operation once.
++    wasm_bindgen_futures::spawn_local(async {
++        SCHEDULED.with(|v| v.set(false));
++        NOTEBOOK.with_borrow_mut(|state| if let Some(book) = state { save_edits(book) });
++    });
++}
++
++fn save_edits(book: &mut Notebook) {
++    let mut now = Notes::new();
++    collect(&book.root, &book.root, &mut now);
++    if now == book.last { return }
++    let Some((storage, key)) = super::browser_store("notes") else { return };
++    let mut edits = stored(&storage, &key);
++    for (name, text) in &now {
++        if book.last.get(name) == Some(text) { continue }
++        if book.published.get(name) == Some(text) { edits.remove(name); }
++        else { edits.insert(name.clone(), Some(text.clone())); }
++    }
++    for name in book.last.keys().filter(|name| !now.contains_key(*name)) {
++        if book.published.contains_key(name) { edits.insert(name.clone(), None); }
++        else { edits.remove(name); }
++    }
++    let result = if edits.is_empty() { storage.remove_item(&key) }
++        else if let Ok(raw) = serde_json::to_string(&edits) { storage.set_item(&key, &raw) } else { return };
++    match result {
++        Ok(()) => book.last = now,
++        Err(e) => log::warn!("Browser notes could not be saved: {e:?}"),
++    }
++}

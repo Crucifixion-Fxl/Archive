@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Turn the public Archive HTML into a self-contained Quiet document library.
+
+Run with Python 3.8+. The original image paths remain canonical; Quiet's entry
+point serves the lazy .assets/ requests from the site's existing images/.
+Bundle format: https://github.com/s1dashu/quiet-md/blob/main/web/bundle.py
+"""
+from html import escape
+from html.parser import HTMLParser
+from io import BytesIO
+import json
+from pathlib import Path, PurePosixPath
+import struct
+from urllib.parse import quote
+import xml.etree.ElementTree as ET
+import zlib
+
+
+DIST = Path(__file__).resolve().parents[1] / "dist"
+IMAGE_ROOT = DIST / "images"
+WEB_ARCHIVE = "https://crucifixion-fxl.github.io/Archive/"
+VOID = set("area base br col embed hr img input link meta param source track wbr".split())
+
+
+class DocumentParser(HTMLParser):
+    """Parse the subset of HTML used by the static Archive without other packages."""
+    def __init__(self):
+        super().__init__()
+        self.root = ET.Element("document")
+        self.stack = [self.root]
+
+    def handle_starttag(self, tag, attrs):
+        node = ET.SubElement(self.stack[-1], tag, {k: v or "" for k, v in attrs})
+        if tag not in VOID:
+            self.stack.append(node)
+
+    def handle_endtag(self, tag):
+        for index in reversed(range(1, len(self.stack))):
+            if self.stack[index].tag == tag:
+                del self.stack[index:]
+                break
+
+    def handle_data(self, data):
+        parent = self.stack[-1]
+        if len(parent):
+            parent[-1].tail = (parent[-1].tail or "") + data
+        else:
+            parent.text = (parent.text or "") + data
+
+
+def plain(node):
+    return "".join(node.itertext()).strip()
+
+
+def children(node):
+    return escape(node.text or "") + "".join(render(child) + escape(child.tail or "") for child in node)
+
+
+def image_src(image):
+    path = PurePosixPath(image.attrib["src"])
+    if path.parts[:1] != ("images",) or ".." in path.parts or not (DIST / path).is_file():
+        raise ValueError("Missing public site image: " + str(path))
+    return ".assets/" + str(path.relative_to("images"))
+
+
+def figure_image(node):
+    image = node.find("img")
+    caption = node.find("figcaption")
+    alt = image.get("alt", "")
+    caption_text = plain(caption) if caption is not None else alt
+    return f'<img src="{escape(image_src(image))}" width="690" caption="{escape(caption_text)}" align="center"/>'
+
+
+def render(node):
+    """Quiet's rich document format has native headings, links, pictures and LaTeX."""
+    tag = node.tag
+    if tag == "figure":
+        return figure_image(node)
+    if tag == "math":
+        annotation = node.find(".//annotation[@encoding='application/x-tex']")
+        if annotation is None:
+            raise ValueError("MathML equation without its LaTeX source")
+        return "<latex>" + escape(plain(annotation)) + "</latex>"
+    if tag == "a":
+        href = node.attrib["href"]
+        if href.startswith("#"):
+            href = WEB_ARCHIVE + href
+        return f'<a href="{escape(href)}">{children(node)}</a>'
+    if tag == "div" and node.get("class") == "project-links":
+        return "".join("<p>" + render(a) + "</p>" for a in node.findall("a"))
+    if tag == "div" and node.get("class") == "eq":
+        return "<p>" + children(node) + "</p>"
+    if tag == "details":
+        return children(node)
+    if tag == "summary":
+        return "<p>" + children(node) + "</p>"
+    if tag in ("strong", "em"):
+        tag = {"strong": "b", "em": "i"}[tag]
+    if tag in ("h4", "h5", "h6"):
+        tag = "h" + str(int(tag[1]) - 3)
+    if tag in ("p", "b", "i", "code", "h1", "h2", "h3", "ul", "ol", "li"):
+        return f"<{tag}>{children(node)}</{tag}>"
+    if tag == "br":
+        return "<br/>"
+    if tag in ("nav", "button", "script", "style"):
+        return ""
+    return children(node)
+
+
+def build(html):
+    parser = DocumentParser()
+    parser.feed(html)
+    tree = parser.root
+    documents = {}
+    routes = {name: "#" + name.lower() for name in ("About", "Writing", "Projects", "Photography", "Contact")}
+
+    def add(folder, title, body, route):
+        if any(c in title for c in ("/", "\\", "\0")) or not title.strip():
+            raise ValueError("Unsupported title: " + title)
+        path = folder + "/" + title + ".xml"
+        if path in documents:
+            raise ValueError("Duplicate document: " + path)
+        contents = "<title>" + escape(title) + "</title>\n" + body.strip() + "\n"
+        ET.fromstring("<document>" + contents + "</document>")
+        documents[path] = contents.encode()
+        routes[path] = route
+
+    def panel(name):
+        node = tree.find(f".//section[@id='panel-{name}']")
+        if node is None:
+            raise ValueError("Missing section: " + name)
+        return node
+
+    display_name = plain(tree.find(".//h1"))
+    add("About", display_name, "".join(map(render, panel("about").findall("p"))), "#about")
+
+    topics = {item.get("data-entry-id"): item.get("data-folder")
+              for item in tree.findall(".//ul[@id='writing-list']/li")}
+    for section in ("writing", "projects"):
+        for article in panel(section).iter("article"):
+            title = article.find("h3")
+            folder = "Projects"
+            slug = article.attrib["id"][len(section + "-detail-"):]
+            if section == "writing":
+                topic = topics[slug].replace("-", " ").capitalize()
+                folder = "Writing/" + topic
+                routes[folder] = "#writing?folder=" + quote(topics[slug])
+            body = "\n".join(render(child) for child in article if child is not title)
+            add(folder, plain(title), body, "#" + section + "?item=" + quote(slug))
+
+    photography = panel("photography")
+    for fig in photography.iter("figure"):
+        caption = fig.find("figcaption")
+        title = plain(caption.find("strong"))
+        links = " · ".join(render(a) for a in caption.findall("a"))
+        credit = "<p>" + escape((caption.find("strong").tail or "").strip()) + " " + links + "</p>"
+        photo = fig.find("img")
+        visual = f'<img src="{escape(image_src(photo))}" width="690" align="center"/>'
+        body = visual + "<p>" + escape(photo.get("alt", "")) + "</p>" + credit
+        body += "\n" + render(photography.find("p[@class='sample-note']"))
+        add("Photography", title, body, "#photography?item=" + quote(fig.attrib["data-photo-detail"]))
+
+    contact = panel("contact")
+    body = render(contact.find("p"))
+    for group in contact.findall(".//dl/div"):
+        body += f"<h2>{escape(plain(group.find('dt')))}</h2>{render_as_paragraph(group.find('dd'))}"
+    add("Contact", "Contact", body, "#contact")
+
+    pictures = sorted({image_src(image) for image in tree.findall(".//main//img")})
+    entries = dict(documents)
+    entries[".web/routes.json"] = json.dumps(routes, ensure_ascii=False).encode()
+    entries[".web/lazy"] = "\n".join(pictures).encode()
+    entries[".quiet/format.json"] = b'{"format":6}'
+    entries[".quiet/preferences.json"] = json.dumps({
+        "language": "en", "english": True, "feishu": True, "auto_update": False,
+        "appearance": "light", "quick_hotkey": False
+    }).encode()
+    return entries
+
+
+def render_as_paragraph(node):
+    return "<p>" + children(node) + "</p>"
+
+
+def pack(entries):
+    # QMZ1 decompresses to length-prefixed UTF-8 paths followed by file bytes.
+    output = BytesIO()
+    for name, data in sorted(entries.items()):
+        for value in (name.encode(), data):
+            output.write(struct.pack("<I", len(value)))
+            output.write(value)
+    return b"QMZ1" + zlib.compress(output.getvalue(), 9)
+
+
+if __name__ == "__main__":
+    source = DIST / "archive.html"
+    entries = build(source.read_text(encoding="utf-8"))
+    output = DIST / "quiet/libraries/archive.qmdb"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_bytes(pack(entries))
+    print(f"Built {sum(p.endswith('.xml') for p in entries)} notes, "
+          f"{len(entries['.web/lazy'].splitlines())} lazy images, {output.stat().st_size:,} bytes")

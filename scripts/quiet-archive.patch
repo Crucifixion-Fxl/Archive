@@ -1,0 +1,66 @@
+diff --git a/crates/core/src/top_folders.rs b/crates/core/src/top_folders.rs
+index 292f518..6218b31 100644
+--- a/crates/core/src/top_folders.rs
++++ b/crates/core/src/top_folders.rs
+@@ -43,6 +43,10 @@ pub struct TopFolder {
+ impl TopFolder {
+     /// What the sidebar calls it: the folder's own name.
+     pub fn name(&self) -> String {
++        #[cfg(target_family = "wasm")]
++        if self.path == Store::default_dir() {
++            return "Xiao Long, Feng".into();
++        }
+         self.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| self.path.to_string_lossy().into_owned())
+     }
+ }
+diff --git a/src/app.rs b/src/app.rs
+index 0f312b1..6156fb3 100644
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -834,6 +834,13 @@ impl Workspace {
+     /// when that is set; the site's live demo always starts there, so
+     /// visitors see the whole notebook first.
+     fn open_start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
++        #[cfg(target_family = "wasm")]
++        if crate::web::open_about_on_start()
++            && let Some(id) = self.entries.iter().find(|e| e.meta.rel == "About/Xiao Long, Feng.xml").map(|e| e.id.clone())
++        {
++            self.open(&id, window, cx);
++            return;
++        }
+         if crate::settings::prefs().start_folder || cfg!(target_family = "wasm") { self.view = View::Default; return }
+         // Nothing read yet (a first launch, the guides all at `opened == 0`): the default folder's
+         // first document in the sidebar's order — the 欢迎使用 guide — opened and picked out in
+diff --git a/src/web.rs b/src/web.rs
+index 4ca9c3b..6e3a1e3 100644
+--- a/src/web.rs
++++ b/src/web.rs
+@@ -118,7 +118,13 @@ fn unpack(bytes: &[u8], root: &std::path::Path) -> Result<usize, String> {
+ fn register_lazy(root: &std::path::Path, base: &str) {
+     let Ok(list) = fdl_core::vfs::read_to_string(root.join(".web/lazy")) else { return };
+     for rel in list.lines().filter(|l| !l.is_empty()) {
+-        let url = format!("{base}/{}", rel.split('/').map(|c| String::from(js_sys::encode_uri_component(c))).collect::<Vec<_>>().join("/"));
++        // Archive's public reader and notebook share one copy of each picture.
++        let (prefix, path) = match (base, rel.strip_prefix(".assets/")) {
++            ("libraries/archive", Some(path)) => ("../images", path),
++            _ => (base, rel),
++        };
++        let escaped = path.split('/').map(|part| String::from(js_sys::encode_uri_component(part))).collect::<Vec<_>>().join("/");
++        let url = format!("{prefix}/{escaped}");
+         fdl_core::vfs::add_lazy(&root.join(rel), url);
+     }
+     fdl_core::vfs::set_fetcher(|path, url| wasm_bindgen_futures::spawn_local(async move {
+@@ -156,6 +162,13 @@ pub fn main() {
+     });
+ }
+ 
++pub(crate) fn open_about_on_start() -> bool {
++    library_url() == "libraries/archive.qmdb" && web_sys::window()
++        .and_then(|w| w.location().search().ok())
++        .and_then(|q| web_sys::UrlSearchParams::new_with_str(&q).ok())
++        .and_then(|p| p.get("open")).as_deref() == Some("about")
++}
++
+ async fn fetch_font(name: &str) -> Option<Vec<u8>> {
+     fetch(&format!("fonts/{name}")).await.map_err(|e| log::warn!("{e}")).ok()
+ }

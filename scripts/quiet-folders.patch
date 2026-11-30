@@ -1,0 +1,71 @@
+--- a/src/folder_card.rs
++++ b/src/folder_card.rs
+@@ -142,8 +142,22 @@
+     yr: f32,
+     inset: f32,
+     papers: Vec<Paper>,
++    pocket_hue: Option<&'static str>,
+ }
+ 
++/// Archive's public folder paths, using Quiet's light- and dark-aware document palette.
++fn archive_pocket_hue(path: &str) -> Option<&'static str> {
++    if !cfg!(target_family = "wasm") { return None }
++    match path {
++        "About" | "Writing/Website notes" => Some("blue"),
++        "Writing" | "Writing/Camera studies" => Some("orange"),
++        "Projects" | "Writing/Design" => Some("purple"),
++        "Photography" | "Writing/Photography" => Some("green"),
++        "Contact" => Some("red"),
++        _ => None,
++    }
++}
++
+ fn seed(id: &str) -> u64 {
+     use std::hash::{Hash, Hasher};
+     let mut h = rustc_hash::FxHasher::default();
+@@ -232,6 +246,9 @@
+     pb.curve_to(pt(0., h - r + p.lift), pt(0., h + p.lift));
+     pb.close();
+     if let Ok(path) = pb.build() {
++        if let Some(tint) = p.pocket_hue.and_then(theme::bg_swatch) {
++            window.paint_path(path.clone(), tint);
++        }
+         window.paint_path(path, linear_gradient(180., linear_color_stop(ca(craft::N1000, 0.11), 0.), linear_color_stop(ca(craft::N1000, 0.07), 1.)));
+     }
+ }
+@@ -262,7 +279,7 @@
+     pb.line_to(pt(r, h));
+     pb.curve_to(pt(0., h - r), pt(0., h));
+     pb.close();
+-    let face = theme::raised(Theme::bg_body());
++    let face = p.pocket_hue.and_then(theme::block_bg).unwrap_or_else(|| theme::raised(Theme::bg_body()));
+     if let Ok(path) = pb.build() {
+         // Milky where the papers show through, all but opaque by the name; a faint
+         // cool tint keeps the glass apart from the white papers behind it.
+@@ -411,7 +428,7 @@
+         }
+         if moving { window.request_animation_frame(); }
+         let lean = 0.03 * h * o + 0.045 * h * m + 0.05 * h * dip;
+-        let pose = Pose { w, h, lift, open: o, yl: 0.49 * h + lean, yr: 0.54 * h + lean, inset: -(3. * o + 7. * m), papers };
++        let pose = Pose { w, h, lift, open: o, yl: 0.49 * h + lean, yr: 0.54 * h + lean, inset: -(3. * o + 7. * m), papers, pocket_hue: archive_pocket_hue(&e.meta.rel) };
+ 
+         // ---- Elements: back canvas, the front paper's title, the glass, the labels.
+         let record = self.folder_page.folders.bounds.clone();
+@@ -443,7 +460,7 @@
+             .child(div().flex_1().min_w_0().flex().flex_col()
+                 .child(div().text_size(px(15.)).line_height(px(22.)).font_weight(FontWeight::SEMIBOLD).text_color(Theme::text())
+                     .overflow_hidden().whitespace_nowrap().text_ellipsis().child(ui_text(display_title(&e.title))))
+-                .child(div().text_size(px(12.)).line_height(px(18.)).text_color(Theme::text_caption())
++                .child(div().text_size(px(12.)).line_height(px(18.)).text_color(if pose.pocket_hue.is_some() { Theme::sidebar_text() } else { Theme::text_caption() })
+                     .child(crate::localized_count!(count, "{} 项", "{} item", "{} items", count))))
+             .when(self.batch.is_none(), |d| d
+                 // Outline buttons floating on the tile, round.
+@@ -922,7 +939,7 @@
+         };
+         let papers: Vec<Paper> = (0..n).map(|i| pose_of(i, d.rise[i].p)).collect();
+         let lean = 0.03 * h * o + 0.045 * h * m + 0.05 * h * dip;
+-        let pose = Pose { w, h, lift, open: o, yl: 0.49 * h + lean, yr: 0.54 * h + lean, inset: -(3. * o + 7. * m), papers };
++        let pose = Pose { w, h, lift, open: o, yl: 0.49 * h + lean, yr: 0.54 * h + lean, inset: -(3. * o + 7. * m), papers, pocket_hue: None };
+         let tag = d.tag();
+         // The front paper's name: the first file of the kind it shows.
+         let first = d.paths.iter().find(|p| match tag { Some("MD") => crate::local_files::is_markdown_path(p), Some("CSV") => crate::transfer::is_csv_path(p), Some(_) => p.extension().is_some_and(|x| x.eq_ignore_ascii_case("xml")), None => p.fs_is_dir() })

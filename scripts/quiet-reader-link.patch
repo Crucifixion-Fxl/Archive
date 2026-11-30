@@ -1,0 +1,62 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -103,6 +103,8 @@
+ mod usage;
+ #[cfg(target_family = "wasm")]
+ mod web;
++#[cfg(target_family = "wasm")]
++mod web_reader;
+ 
+ use fdl_core::{docxml, lang, markdown, model, palette, paste, store, time, whiteboard};
+ 
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -2129,6 +2129,8 @@
+             self.view = View::Folder;
+             self.expanded.insert(row);
+         }
++        #[cfg(target_family = "wasm")]
++        crate::web_reader::sync_link(self);
+         crate::design::menu::set_viewport(window);
+         self.sync_note_rows();
+         // The menu bar is the front window's: a Markdown file's 插入 / 格式 leave out what it can't hold.
+--- /dev/null
++++ b/src/web_reader.rs
+@@ -0,0 +1,37 @@
++//! Link the current published page to its accessible HTML equivalent.
++use crate::app::{View, Workspace};
++use std::cell::RefCell;
++use std::collections::HashMap;
++use std::path::Path;
++
++thread_local! {
++    static ROUTES: HashMap<String, String> = {
++        let file = crate::store::Store::active_dir().join(".web/routes.json");
++        fdl_core::vfs::read(file).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
++    };
++    static LAST: RefCell<(u64, String)> = RefCell::new((0, String::new()));
++}
++
++pub fn sync_link(workspace: &Workspace) {
++    let id = match workspace.view {
++        View::Doc => workspace.current.as_deref(),
++        View::Folder => workspace.folder_current.as_deref(),
++        _ => None,
++    }.unwrap_or_default();
++    let generation = workspace.entries.generation();
++    LAST.with_borrow_mut(|(previous_generation, previous_id)| {
++        if *previous_generation == generation && previous_id == id { return; }
++        *previous_generation = generation;
++        id.clone_into(previous_id);
++        let relative = workspace.entries.iter().find(|e| e.id == id).map(|e| e.meta.rel.as_str()).unwrap_or_default();
++        let element = web_sys::window().and_then(|w| w.document()).and_then(|d| d.get_element_by_id("reader-link"));
++        if let Some(link) = element {
++            ROUTES.with(|routes| {
++                // A visitor's own note links back to its nearest published folder.
++                let route = Path::new(relative).ancestors().find_map(|p| routes.get(p.to_str()?));
++                let href = format!("../archive.html{}", route.map(String::as_str).unwrap_or("#about"));
++                let _ = link.set_attribute("href", &href);
++            });
++        }
++    });
++}

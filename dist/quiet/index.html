@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <meta name="description" content="The personal notebook of Xiao Long, Feng.">
+  <title>Xiao Long, Feng · Archive</title>
+  <link rel="modulepreload" href="./quiet_md.js">
+  <link rel="preload" as="fetch" crossorigin href="./quiet_md_bg.wasm" type="application/wasm">
+  <link rel="preload" as="fetch" crossorigin href="libraries/archive.qmdb">
+  <link rel="preload" as="fetch" crossorigin href="fonts/Inter-Regular.ttf">
+  <link rel="preload" as="fetch" crossorigin href="fonts/Inter-Medium.ttf">
+  <link rel="preload" as="fetch" crossorigin href="fonts/Inter-SemiBold.ttf">
+  <link rel="preload" as="fetch" crossorigin href="fonts/Inter-Bold.ttf">
+  <link rel="preload" as="fetch" crossorigin href="fonts/JetBrainsMono-Regular.ttf">
+  <style>
+    :root { color-scheme: light dark; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: Canvas; color: CanvasText; }
+    .loading { position: fixed; z-index: 1; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; pointer-events: none; }
+    .loading p { margin: 0; color: GrayText; }
+    .loading a, .reader { pointer-events: auto; color: inherit; }
+    .loading[hidden] { display: none; }
+    .reader { position: fixed; z-index: 2; left: 14px; top: 10px; padding: 5px 9px; border-radius: 7px; text-decoration: none; font-size: 13px; font-weight: 500; color: #51565a; background: #eff0f1; }
+    .reader:hover, .reader:focus-visible { background: #dedfe0; color: #1f2225; }
+    :root[data-dark] .reader { color: #d4d4d4; background: #252525; }
+    :root[data-dark] .reader:hover, :root[data-dark] .reader:focus-visible { background: #393939; color: #fafafa; }
+    .reader:focus-visible, .loading a:focus-visible { outline: 2px solid #3a85f7; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <a class="reader" id="reader-link" href="../archive.html" aria-label="Open the Archive reading view" title="Open reading view">Reader ↗</a>
+  <div class="loading">
+    <p id="status" role="status">Opening the notebook…</p>
+  </div>
+  <script type="module" src="./launch.js"></script>
+  <noscript><p><a href="../archive.html">Open the archive</a></p></noscript>
+</body>
+</html>
