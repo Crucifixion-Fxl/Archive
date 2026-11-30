@@ -1,31 +1,4 @@
 window.QUIET_MD_LIBRARY = 'archive';
-const system = matchMedia('(prefers-color-scheme: dark)');
-const key = 'quiet-md:preferences:v1:' + new URL('libraries/archive.qmdb', document.baseURI).pathname;
-
-function savedAppearance() {
-  try {
-    return JSON.parse(localStorage.getItem(key) || '{}').appearance ?? 'light';
-  } catch { return 'light'; }
-}
-
-let appearance = savedAppearance();
-function syncChrome() {
-  const dark = appearance === 'dark' || (appearance !== 'light' && system.matches);
-  document.documentElement.toggleAttribute('data-dark', dark);
-  document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-}
-
-syncChrome();
-system.addEventListener('change', syncChrome);
-window.addEventListener('storage', event => {
-  if (event.key !== key && event.key !== null) return;
-  appearance = savedAppearance();
-  syncChrome();
-});
-window.addEventListener('archive-appearance', () => {
-  appearance = document.documentElement.dataset.archiveAppearance ?? savedAppearance();
-  syncChrome();
-});
 
 const loading = document.querySelector('.loading');
 const status = document.getElementById('status');
@@ -47,8 +20,14 @@ const observer = new MutationObserver(() => {
 observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 
 try {
-  const { default: init } = await import('./quiet_md.js');
-  await init();
+  // Keep the bindings and WASM on the same revision as the host's toggle.
+  const revision = new URL(import.meta.url).search;
+  const { default: init, set_archive_appearance } = await import('./quiet_md.js' + revision);
+  await init({ module_or_path: new URL('quiet_md_bg.wasm' + revision, import.meta.url) });
+  const syncNotebook = () => set_archive_appearance(document.documentElement.dataset.scheme === 'dark');
+  // Settings can notify the host while the notebook is handling a click.
+  window.addEventListener('archive-theme-change', () => queueMicrotask(syncNotebook));
+  syncNotebook();
 } catch (error) {
   console.error('Unable to open the notebook', error);
   openReader();

@@ -7,7 +7,7 @@
   <meta name="description" content="A personal collection of writing, projects, and photography.">
   <title>Xiao Long, Feng — Personal Homepage</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <script src="archive-appearance.js"></script>
+  <script src="archive-appearance.js?v=2"></script>
   <style>
 .camera-notes{font-family:"STIX Two Text","Times New Roman","Songti SC","Noto Serif CJK SC",SimSun,serif;color:var(--document-ink);line-height:1.83;font-size:17px;min-width:0;overflow-wrap:break-word}
 .camera-notes .lecture-head,.camera-notes .lecture-title{margin:0;text-align:center}
@@ -34,7 +34,7 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css">
+  <link rel="stylesheet" href="reader.css?v=2">
   <script defer src="highlights.js"></script>
 </head>
 <body id="top">
@@ -53,7 +53,10 @@
         <button type="button" role="tab" id="tab-contact" aria-controls="panel-contact" aria-selected="false" tabindex="-1" data-section="contact">Contact</button>
       </div>
       <div class="sidebar-tools">
-        <button type="button" data-open-appearance><span class="appearance-icon" aria-hidden="true"></span>Appearance</button>
+        <button type="button" data-toggle-appearance aria-label="Dark theme" aria-pressed="false" title="Switch to dark mode">
+          <span class="appearance-icon" aria-hidden="true"></span>Theme
+          <span data-appearance-value aria-hidden="true">Light</span>
+        </button>
         <a href="./quiet/"><span class="notebook-icon" aria-hidden="true"></span>Open notebook</a>
       </div>
     </header>
@@ -77,7 +80,7 @@
             <button id="add-highlight" type="button" disabled>Highlight</button>
             <button id="remove-highlight" type="button" disabled>Remove highlight</button>
           </div>
-          <button type="button" class="reader-appearance" aria-label="Appearance" title="Appearance" data-open-appearance><span class="appearance-icon" aria-hidden="true"></span></button>
+          <button type="button" class="reader-appearance" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode" data-toggle-appearance><span class="appearance-icon" aria-hidden="true"></span></button>
           <span id="highlight-status" role="status" class="visually-hidden"></span>
         </div>
         <div class="reader-layout">
@@ -409,25 +412,6 @@
       </section>
     </main>
   </div>
-  <dialog id="appearance-dialog" aria-labelledby="appearance-heading">
-    <form method="dialog">
-      <h2 id="appearance-heading">Appearance</h2>
-      <button class="close-dialog" aria-label="Close appearance settings">×</button>
-    </form>
-    <fieldset>
-      <legend>Color scheme</legend>
-      <div class="appearance-options">
-        <label><input type="radio" name="appearance" value=""><span>System</span></label>
-        <label><input type="radio" name="appearance" value="light"><span>Light</span></label>
-        <label><input type="radio" name="appearance" value="dark"><span>Dark</span></label>
-      </div>
-    </fieldset>
-    <label class="document-setting">Document theme
-      <select id="document-theme">
-        <option value="feishu">Feishu</option><option value="craft">Craft</option><option value="notion">Notion</option><option value="obsidian">Obsidian</option>
-      </select>
-    </label>
-  </dialog>
   <script>
     for (const article of document.querySelectorAll('[data-reader="writing"] article')) {
       const body = document.createElement('div');

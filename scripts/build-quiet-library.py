@@ -172,7 +172,7 @@ def build(html):
     entries[".web/lazy"] = "\n".join(pictures).encode()
     entries[".quiet/format.json"] = b'{"format":6}'
     entries[".quiet/preferences.json"] = json.dumps({
-        "language": "en", "english": True, "feishu": True, "auto_update": False,
+        "language": "en", "english": True, "theme": "feishu", "feishu": True, "auto_update": False,
         "appearance": "light", "quick_hotkey": False
     }).encode()
     return entries

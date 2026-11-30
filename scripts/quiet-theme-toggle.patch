@@ -1,0 +1,180 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -75,7 +75,7 @@
+ uuid = { version = "1.28.0", features = ["v4", "js"] }
+ sys-locale = { version = "0.3.2", features = ["js"] }
+ wasm-bindgen = "0.2"
+-web-sys = { version = "0.3", features = ["Window", "Navigator", "Location", "Document", "Element", "Request", "Response", "Storage", "Url", "UrlSearchParams"] }
++web-sys = { version = "0.3", features = ["Window", "Navigator", "Location", "Document", "Element", "MediaQueryList", "Request", "Response", "Storage", "Url", "UrlSearchParams"] }
+ js-sys = "0.3"
+ wasm-bindgen-futures = "0.4"
+ 
+--- a/src/settings.rs
++++ b/src/settings.rs
+@@ -256,6 +256,8 @@
+         p.doc_family = look.doc_family.unwrap_or(d.doc_family);
+         p.doc_size = look.doc_size.unwrap_or(d.doc_size);
+     }
++    #[cfg(target_family = "wasm")]
++    crate::web::normalize_look(&mut p);
+     // Tests read the interface in English, whatever the machine's language or
+     // the preferences a `QUIET_MD_HOME` holds; one that needs another language says so.
+     #[cfg(test)]
+@@ -1652,7 +1654,10 @@
+         div().w_full().flex().flex_col().gap(px(crate::design::geo().section_gap))
+             .child(div().w_full().flex().flex_col().gap(px(crate::design::geo().section_gap))
+                 .child(group("group-appearance", None, vec![
+-                    row(tr("外观", "Appearance"), None, {
++                    row(tr("外观", "Appearance"), None, if cfg!(target_family = "wasm") {
++                        segmented("appearance", &[tr("浅色", "Light"), tr("深色", "Dark")], usize::from(prefs().appearance == "dark"),
++                            |w, i, cx| w.set_pref(|p| p.appearance = ["light", "dark"][i].into(), cx), cx)
++                    } else {
+                         let at = match prefs().appearance.as_str() { "light" => 1, "dark" => 2, _ => 0 };
+                         segmented("appearance", &[tr("跟随系统", "System"), tr("浅色", "Light"), tr("深色", "Dark")], at,
+                             |w, i, cx| w.set_pref(|p| p.appearance = ["", "light", "dark"][i].into(), cx), cx)
+@@ -1715,7 +1720,9 @@
+                     }).into_any_element(),
+                     row(tr("文档大纲", "Outline"), desc(tr("在正文左侧显示标题目录。", "Shows the headings beside the text.")),
+                         switch("pref-outline", !prefs().hide_outline).on_click(cx.listener(|w, _, _, cx| w.set_pref(|p| p.hide_outline = !p.hide_outline, cx)))).into_any_element(),
+-                    row(tr("文档主题", "Document theme"), None, picker).into_any_element(),
++                    row(tr("文档主题", "Document theme"), None, if cfg!(target_family = "wasm") {
++                        div().text_color(Theme::text_caption()).child("Feishu").into_any_element()
++                    } else { picker.into_any_element() }).into_any_element(),
+                     sample.into_any_element(),
+                 ].into_iter().chain(THEME_CSS.then(|| {
+                     row(tr("主题 CSS", "Theme CSS"), Some(where_),
+--- a/src/web.rs
++++ b/src/web.rs
+@@ -48,19 +48,87 @@
+     Some((storage, format!("quiet-md:{kind}:v1:{}", library.pathname())))
+ }
+ 
++type PreferenceFields = serde_json::Map<String, serde_json::Value>;
++
++fn read_fields(storage: &web_sys::Storage, key: &str) -> PreferenceFields {
++    storage.get_item(key).ok().flatten().and_then(|json| serde_json::from_str(&json).ok()).unwrap_or_default()
++}
++
++pub(crate) fn normalize_look(prefs: &mut settings::Preferences) {
++    let legacy_system = prefs.appearance.is_empty() && web_sys::window()
++        .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
++        .is_some_and(|query| query.matches());
++    prefs.appearance = if legacy_system || prefs.appearance == "dark" { "dark" } else { "light" }.into();
++    prefs.theme = "feishu".into();
++    prefs.feishu = true;
++}
++
++// Write only locally changed fields over any concurrent edits from the HTML reader.
++fn persist_preferences(prefs: &settings::Preferences, previous: &settings::Preferences) {
++    let Some((storage, key)) = browser_store("preferences") else { return };
++    let Ok(serde_json::Value::Object(fields)) = serde_json::to_value(prefs) else { return };
++    let Ok(before) = serde_json::to_value(previous) else { return };
++    let mut stored = read_fields(&storage, &key);
++    let mut changed = false;
++    for (name, value) in fields {
++        if stored.get(&name) != Some(&value) && (!stored.contains_key(&name) || before.get(&name) != Some(&value)) {
++            stored.insert(name, value);
++            changed = true;
++        }
++    }
++    if changed && let Ok(json) = serde_json::to_string(&stored)
++        && let Err(e) = storage.set_item(&key, &json) {
++        log::warn!("Browser preferences could not be saved: {e:?}");
++    }
++}
++
++thread_local! {
++    static HOST_APP: std::cell::OnceCell<AsyncApp> = const { std::cell::OnceCell::new() };
++    static PENDING_SCHEME: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
++}
++
++// The host control is available during the download. Apply its latest click
++// before the first frame, or directly to the live workspace after startup.
++#[wasm_bindgen::prelude::wasm_bindgen]
++pub fn set_archive_appearance(dark: bool) {
++    PENDING_SCHEME.set(Some(dark));
++    wasm_bindgen_futures::spawn_local(async {
++        HOST_APP.with(|slot| if let Some(app) = slot.get()
++            && let Some(dark) = PENDING_SCHEME.take() {
++            app.update(|cx| {
++                let mut prefs = settings::prefs();
++                let scheme = if dark { "dark" } else { "light" };
++                if prefs.appearance == scheme { return }
++                prefs.appearance = scheme.into();
++                if let Err(e) = settings::save(&prefs) {
++                    log::warn!("Could not set appearance: {e}");
++                    return;
++                }
++                settings::sync_dark(cx);
++                if let Some(window) = cx.windows().into_iter().find_map(|w| w.downcast::<app::Workspace>()) {
++                    let _ = window.update(cx, |ws, _, cx| settings::refresh_all(ws, cx));
++                }
++                cx.refresh_windows();
++            });
++        });
++    });
++}
++
+ fn restore_preferences() {
+-    let Some((storage, key)) = browser_store("preferences") else { return };
+-    let Ok(Some(json)) = storage.get_item(&key) else { return };
+-    let Ok(Some(saved)) = serde_json::from_str::<Option<serde_json::Map<String, serde_json::Value>>>(&json) else { return };
+     let path = store::Store::settings_dir().join("preferences.json");
+-    // The HTML reader writes only appearance. Keep the library's other defaults.
+     let mut merged = fdl_core::vfs::read(&path).ok()
+-        .and_then(|data| serde_json::from_slice::<serde_json::Map<_, _>>(&data).ok()).unwrap_or_default();
+-    merged.extend(saved);
+-    if let Ok(prefs) = serde_json::from_value::<crate::settings::Preferences>(merged.into())
+-        && let Ok(data) = serde_json::to_vec(&prefs)
+-    {
+-        fdl_core::vfs::seed(&path, data);
++        .and_then(|data| serde_json::from_slice::<PreferenceFields>(&data).ok()).unwrap_or_default();
++    if let Some((storage, key)) = browser_store("preferences") {
++        merged.extend(read_fields(&storage, &key));
++    }
++    if let Ok(mut prefs) = serde_json::from_value::<settings::Preferences>(merged.into()) {
++        let previous = prefs.clone();
++        if let Some(dark) = PENDING_SCHEME.take() {
++            prefs.appearance = if dark { "dark" } else { "light" }.into();
++        }
++        normalize_look(&mut prefs);
++        persist_preferences(&prefs, &previous);
++        if let Ok(data) = serde_json::to_vec(&prefs) { fdl_core::vfs::seed(&path, data); }
+         let look = store::FolderLook { theme: Some(prefs.theme), feishu: Some(prefs.feishu),
+             doc_family: Some(prefs.doc_family), doc_size: Some(prefs.doc_size) };
+         if let Err(e) = store::Store::save_look_at(&store::Store::active_dir(), &look) {
+@@ -69,14 +137,9 @@
+     }
+ }
+ 
+-pub(crate) fn remember_preferences(prefs: &crate::settings::Preferences) {
++pub(crate) fn remember_preferences(prefs: &settings::Preferences) {
++    persist_preferences(prefs, &settings::prefs());
+     let Some(window) = web_sys::window() else { return };
+-    if let Some((storage, key)) = browser_store("preferences")
+-        && let Ok(json) = serde_json::to_string(prefs)
+-        && let Err(error) = storage.set_item(&key, &json)
+-    {
+-        log::warn!("Browser preferences could not be saved: {error:?}");
+-    }
+     if let Some(el) = window.document().and_then(|doc| doc.document_element()) {
+         let _ = el.set_attribute("data-archive-appearance", &prefs.appearance);
+     }
+@@ -153,7 +216,6 @@
+             Ok(n) => log::info!("{n} files from {url}"),
+             Err(e) => { status(&e); log::error!("{e}"); return }
+         }
+-        restore_preferences();
+         notes::start(&root);
+         register_lazy(&root, url.trim_end_matches(".qmdb"));
+         let fonts: Vec<Cow<'static, [u8]>> = fonts.into_iter().flatten().map(Cow::Owned).collect();
+@@ -180,6 +242,9 @@
+     let app = Application::with_platform(std::rc::Rc::new(platform)).with_assets(assets::Assets);
+     app.run(move |cx: &mut App| {
+         if let Err(e) = cx.text_system().add_fonts(fonts) { log::warn!("fonts: {e}") }
++        // Graphics setup is asynchronous. Consume the latest host click just before startup.
++        restore_preferences();
++        HOST_APP.with(|slot| { let _ = slot.set(cx.to_async()); });
+         init_app(cx);
+         start(true, false, fdl_core::top_folders::TopFolders::load, local_files::Incoming::default(), cx);
+         cx.spawn(async |cx| loop {

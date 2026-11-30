@@ -1,8 +1,11 @@
-// Both versions of the Archive use Quiet's library-specific preferences.
+// The reader and notebook share one preference record per published library.
 (() => {
-  const key = 'quiet-md:preferences:v1:' + new URL('quiet/libraries/archive.qmdb', document.baseURI).pathname;
-  const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
-  let current = {};
+  const library = new URL('quiet/libraries/archive.qmdb', document.currentScript.src);
+  const key = 'quiet-md:preferences:v1:' + library.pathname;
+  const root = document.documentElement;
+  const buttons = '[data-toggle-appearance]';
+  root.dataset.documentTheme = 'feishu';
+
   function readPreferences() {
     try {
       const value = JSON.parse(localStorage.getItem(key));
@@ -11,45 +14,50 @@
     return {};
   }
 
-  function apply(prefs) {
-    current = prefs;
-    const appearance = ['', 'dark'].includes(prefs.appearance) ? prefs.appearance : 'light';
-    const theme = ['craft', 'notion', 'obsidian'].includes(prefs.theme) ? prefs.theme : 'feishu';
-    document.documentElement.dataset.scheme = appearance || (systemDark.matches ? 'dark' : 'light');
-    document.documentElement.dataset.documentTheme = theme;
-    for (const input of document.querySelectorAll('input[name="appearance"]')) input.checked = appearance === input.value;
-    const select = document.getElementById('document-theme');
-    if (select) select.value = theme;
+  function updateButton(button) {
+    const dark = root.dataset.scheme === 'dark';
+    button.setAttribute('aria-pressed', String(dark));
+    button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    const value = button.querySelector('[data-appearance-value]');
+    if (value) value.textContent = dark ? 'Dark' : 'Light';
   }
 
-  function changePreference(change) {
-    const prefs = { ...current, ...readPreferences(), ...change };
-    try { localStorage.setItem(key, JSON.stringify(prefs)); } catch {}
-    apply(prefs);
+  function apply(appearance) {
+    if (appearance === root.dataset.scheme) return;
+    root.dataset.scheme = appearance;
+    document.querySelectorAll(buttons).forEach(updateButton);
+    window.dispatchEvent(new CustomEvent('archive-theme-change', { detail: appearance }));
   }
 
-  apply(readPreferences());
-  systemDark.addEventListener('change', () => apply(current));
+  function sync(requested) {
+    const prefs = readPreferences();
+    let appearance = requested ?? prefs.appearance;
+    // Resolve the previous System option once, then remember the resulting mode.
+    if (appearance === '' || appearance === 'system') {
+      appearance = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } else if (appearance !== 'dark') {
+      appearance = 'light';
+    }
+    if (prefs.appearance !== appearance || prefs.theme !== 'feishu' || prefs.feishu !== true) {
+      try {
+        localStorage.setItem(key, JSON.stringify({ ...prefs, appearance, theme: 'feishu', feishu: true }));
+      } catch { /* The toggle still works for this page when storage is unavailable. */ }
+    }
+    apply(appearance);
+  }
+
+  sync();
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) apply(readPreferences());
+    if (event.key === key || event.key === null) sync();
+  });
+  window.addEventListener('archive-appearance', () => {
+    const appearance = root.dataset.archiveAppearance;
+    if (appearance === 'light' || appearance === 'dark') apply(appearance);
   });
   document.addEventListener('DOMContentLoaded', () => {
-    apply(current);
-    const dialog = document.getElementById('appearance-dialog');
-    for (const button of document.querySelectorAll('[data-open-appearance]')) {
-      button.addEventListener('click', () => {
-        dialog.showModal();
-        dialog.querySelector('input:checked').focus();
-      });
-    }
-    dialog.addEventListener('change', event => {
-      if (event.target.name === 'appearance') changePreference({ appearance: event.target.value });
-      if (event.target.id === 'document-theme') changePreference({ theme: event.target.value, feishu: event.target.value === 'feishu' });
-    });
-    dialog.addEventListener('click', event => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    document.querySelectorAll(buttons).forEach(button => {
+      updateButton(button);
+      button.addEventListener('click', () => sync(root.dataset.scheme === 'dark' ? 'light' : 'dark'));
     });
   });
 })();

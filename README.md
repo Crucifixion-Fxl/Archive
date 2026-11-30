@@ -2,9 +2,9 @@
 
 [Xiao Long, Feng’s personal website](https://crucifixion-fxl.github.io/Archive/) collects writing, projects and photographs.
 
-The desktop homepage opens the About note in Quiet’s browser notebook. Select the library name in the sidebar to see its folders, or use **Settings → Appearance** to change the window and document themes. **Reader** opens the published HTML version of the current item. Phones and existing article links open in that reading view directly. Its **Appearance** control uses the same preferences.
+The desktop homepage opens the About note in Quiet’s browser notebook. Select the library name in the sidebar to see its folders. **Reader** opens the published HTML version of the current item. Phones and existing article links open in that reading view directly.
 
-The first visit uses Light, with a white reading surface. System follows the device appearance. Theme choices are stored in the current browser. Personal highlights in the HTML reader and personal edits in the notebook are stored locally in their respective views.
+Click the theme button beside **Reader** to switch between Light and Dark. The reading view offers the same toggle in its navigation and article toolbar. Both views use Feishu document styling and remember the appearance in this browser. The first visit uses Light. Personal highlights in the HTML reader and personal edits in the notebook are stored locally in their respective views.
 
 ## Local preview
 
