@@ -63,6 +63,34 @@
     @media(max-width:600px) { .page { padding:48px 24px; } header { margin-bottom:36px; } h1 { font-size:2.1rem; } [role="tablist"] { gap:8px 16px; font-size:.9375rem; } }
     @media(max-width:760px) { .reader-layout { grid-template-columns:190px minmax(0,1fr); gap:30px; } }
     @media(max-width:620px) { .reader-layout { grid-template-columns:1fr; gap:32px; margin-top:24px; } .entry-list { height:auto; } .entry-button { padding:7px 0; } .reader-detail h3 { font-size:1.4rem; } }
+.camera-notes{font-family:"STIX Two Text","Times New Roman","Songti SC","Noto Serif CJK SC",SimSun,serif;color:#232121;line-height:1.83;font-size:17px;min-width:0;overflow-wrap:break-word}
+.camera-notes .lecture-head,.camera-notes .lecture-title{margin:0;text-align:center}
+.camera-notes .lecture-title{font-size:clamp(1.75rem,4.8vw,2.8rem);line-height:1.4;font-weight:600;letter-spacing:.035em}
+.camera-notes .lecture-intro{font-size:1.06em;line-height:1.85;max-width:38em;margin:1.35em auto}
+.camera-notes .article-toc{margin:1.5em 0 2.2em;padding:.85em 0 1em;border-block:1px solid #aaa49b;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35em 1.5em}
+.camera-notes .article-toc:before{content:'目录';grid-column:1/-1;font-weight:bold;letter-spacing:.18em}
+.camera-notes .article-toc a{color:inherit;text-decoration:none;font-size:.9em;line-height:1.55}
+.camera-notes .article-toc a:hover{text-decoration:underline}
+.camera-notes .article-toc .toc-level-3,.camera-notes .article-toc .toc-level-5{display:none}
+.camera-notes .lecture-section,.camera-notes .lecture-subsection{margin:1.9em 0 0;text-align:left}
+.camera-notes .lecture-section h2,.camera-notes .lecture-section h4,.camera-notes .lecture-subsection h3,.camera-notes .lecture-subsection h5{margin:1.4em 0 .7em;line-height:1.5;text-align:left;font-weight:650;scroll-margin-top:1em}
+.camera-notes .lecture-section h2,.camera-notes .lecture-section h4{font-size:1.4em}
+.camera-notes .lecture-subsection h3,.camera-notes .lecture-subsection h5{font-size:1.14em}
+.camera-notes section>p,.camera-notes p{font-size:1em;line-height:1.85;margin:.65em 0;max-width:none}
+.camera-notes figure{margin:1.3em auto 1.5em;break-inside:avoid}
+.camera-notes img{display:block;width:100%;height:auto}
+.camera-notes figcaption{font-size:.88em;line-height:1.7;color:#474441;margin:.5em 0;text-align:left}
+.camera-notes .fig-number{font-weight:bold;padding-right:.6em}
+.camera-notes .eq{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:1.25em 0;gap:.35em}
+.camera-notes .eq math{grid-column:2;font-size:1.13em}
+.camera-notes .eq-number{justify-self:end;font-size:.86em;color:#555}
+.camera-notes math{font-family:"STIX Two Math","Cambria Math",math}
+.camera-notes details.practice{margin:.95em 0 1.6em;border-left:2px solid #8d8273;padding:.25em .8em}
+.camera-notes summary{cursor:pointer;font-size:.95em;line-height:1.7}
+.camera-notes details p{margin:.5em 0 0}
+.camera-notes code{font-size:.85em;overflow-wrap:anywhere}
+@media(max-width:600px){.camera-notes{font-size:16px}.camera-notes .article-toc{grid-template-columns:1fr}.camera-notes .eq{grid-template-columns:minmax(0,1fr) auto}.camera-notes .eq math{grid-column:1;justify-self:center}}
+@media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes .article-toc{display:none}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
     @media print { .page { max-width:none; padding:0; } [role="tablist"], .skip, .reader-sidebar { display:none; } .reader-layout { display:block; } }
   </style>
 </head>
@@ -90,8 +118,13 @@
         <div class="reader-layout">
           <div class="reader-sidebar">
             <ul id="writing-list" class="entry-list" data-paginated-list="writing" data-page-size="5" aria-label="Writing entries">
+            <li data-page-item data-entry-id="camera-geometry" lang="zh-CN">
+              <button type="button" class="entry-button" id="writing-entry-camera-geometry" aria-controls="writing-detail-camera-geometry" aria-pressed="true">
+                <span class="entry-title">从一束光到一个三维点</span><span class="entry-meta">相机原理复习笔记</span>
+              </button>
+            </li>
             <li data-page-item data-entry-id="building-a-personal-website-one-decision-at-a-time">
-              <button type="button" class="entry-button" id="writing-entry-building-a-personal-website-one-decision-at-a-time" aria-controls="writing-detail-building-a-personal-website-one-decision-at-a-time" aria-pressed="true">
+              <button type="button" class="entry-button" id="writing-entry-building-a-personal-website-one-decision-at-a-time" aria-controls="writing-detail-building-a-personal-website-one-decision-at-a-time" aria-pressed="false">
                 <span class="entry-title">Building a personal website, one decision at a time</span><span class="entry-meta">Website notes</span>
               </button>
             </li>
@@ -134,7 +167,116 @@
         </nav>
           </div>
           <div class="reader-detail" data-reader="writing">
-            <article class="writing-article" id="writing-detail-building-a-personal-website-one-decision-at-a-time" data-detail aria-labelledby="writing-detail-building-a-personal-website-one-decision-at-a-time-title" tabindex="0">
+            <article class="camera-notes" id="writing-detail-camera-geometry" data-detail aria-labelledby="writing-detail-camera-geometry-title" tabindex="0" lang="zh-CN">
+<h3 class="lecture-title" id="writing-detail-camera-geometry-title">从一束光到一个三维点</h3>
+<p class="lecture-intro">球场边有两台固定的运动相机。你要量出同一颗球在左镜头前方有多远，手里最初只有两张照片。先读左图，直到发现它只能给出一个方向；再用右图补上缺失的距离。遇到必须知道的镜头或机位参数，就在那一步把它测出来。</p>
+<nav class="article-toc" aria-label="文章目录"></nav>
+<section class="lecture-section"><h4 id="camera-plane-focus-sensor">1　让球上的一个点，落成照片上的一个点</h4>
+<p>把球放在场边，让它保持不动。我们想量它在镜头<strong>正前方有多深</strong>。先盖住右相机，只看左相机。在球上选一个左右镜头都能认出的细小标记；下文就追踪球上的这枚橙色标记，称它为“球点”。第一步是拍清它，否则连该读哪一格像素都拿不准。</p>
+<figure><img src="images/camera-geometry/courtside.png" width="1774" height="887" loading="lazy" decoding="async" alt="在球场固定一副双目支架，让两台相机观察同一枚橙色标记。开场场景示意；镜距与深度以随后的几何图为准。"><figcaption><span class="fig-number">图 1</span>在球场固定一副双目支架，让两台相机观察同一枚橙色标记。开场场景示意；镜距与深度以随后的几何图为准。</figcaption></figure>
+<p>想象用一枚凸透镜和一张白纸接住球点的光。球点向许多方向发光，其中一小束进入镜片。纸在某个位置时，这束光缩成一个很小的点。相机里接光的是<strong>传感器</strong>：一块只有有限面积的感光芯片。它的表面放在这个位置，球点就清楚了。</p>
+<figure><img src="images/camera-geometry/plane-focus-sensor.png" width="1600" height="854" loading="lazy" decoding="async" alt="看橙点发出的两条光。它们穿过焦平面时还没碰到一起，到黑色感光面处才会聚成清楚的记号。"><figcaption><span class="fig-number">图 2</span>看橙点发出的两条光。它们穿过焦平面时还没碰到一起，到黑色感光面处才会聚成清楚的记号。</figcaption></figure>
+<section class="lecture-subsection"><h5 id="camera-light">1.1　固定镜头，找到清晰像面</h5>
+<p>从远处的球点向镜片的上下边沿各画一条线。镜片宽度固定，球点越远，这两条线的夹角越小。正前方很远的点射入镜片的光近似平行，透镜使它们聚在<strong>焦点</strong>。镜头正对的方向叫<strong>光轴</strong>；从理想薄透镜中心沿光轴量到焦点的长度叫<strong>焦距</strong>。经过焦点、垂直于光轴的平面叫<strong>焦平面</strong>。</p>
+<p>把球移近，进入镜头的光更发散。只要球还在一倍焦距以外，透镜仍能让它们会聚，但交点移到了焦平面后方。此时要让传感器与球点的<strong>清晰像面</strong>重合，才能精确地读位置。相机可以通过移动镜组来对焦。</p>
+<figure><img src="images/camera-geometry/focus-distance.png" width="1600" height="970" loading="lazy" decoding="async" alt="仍是左相机的 4 mm 镜头。把标记移到镜前 40 cm，清晰像面从约 4 mm 移到约 4.04 mm。只放大位置差异，不按比例读图。"><figcaption><span class="fig-number">图 3</span>仍是左相机的 4 mm 镜头。把标记移到镜前 40 cm，清晰像面从约 4 mm 移到约 4.04 mm。只放大位置差异，不按比例读图。</figcaption></figure>
+<p>在图的第二次试拍中，40 cm 是从标记到镜片的<strong>物距</strong>，约 4.04 mm 是从镜片到清晰像面的<strong>像距</strong>。这里使用理想薄透镜；两次试拍焦距都是 4 mm。非常远的物体对焦时，像距才近似等于焦距。若把物体放到一倍焦距以内，镜后白纸上接不到它清晰的实像。</p>
+<details class="practice" id="camera-exercise-1"><summary><b>练习 1</b>　如果纸还留在焦平面，近处球点会记录成一个点还是一小团？</summary><p>通常是一小团。光走到纸上时尚未会聚。先把球点拍清楚，再读它的像素位置。</p></details>
+</section>
+<section class="lecture-subsection"><h5 id="camera-plane">1.2　从这一束光里，挑出一条能指向球的线</h5>
+<p>球点现在已经清楚。要从照片找回它的方向，只需留意整束光中穿过镜片中心的那条线。在薄透镜图里，把这个中心记作光心 O。光线经过 O 近似沿直线前进，到达真实传感器上的 B。</p>
+<figure><img src="images/camera-geometry/real-and-virtual-image-planes.png" width="1600" height="850" loading="lazy" decoding="async" alt="从镜后的实测点 B 沿绿线追到光心 O，再向前指向球。A 是这条视线与镜前虚拟像面的交点。"><figcaption><span class="fig-number">图 4</span>从镜后的实测点 B 沿绿线追到光心 O，再向前指向球。A 是这条视线与镜前虚拟像面的交点。</figcaption></figure>
+<p>为了方便记录方向，我们在镜前想象一张透明纸，用交点 A 表示这条视线。这样球在右边，纸上的点也在右边。这张纸叫<strong>虚拟像面</strong>。下文采用这种正向画法，用一个投影中心表示相机。这个针孔模型适合描述已经对焦、畸变较小或已经校正的画面；讨论失焦时仍用前面的整束光。</p>
+<details class="practice" id="camera-exercise-2"><summary><b>练习 2</b>　如果给你 O 和 A 两个点，此刻已经能指出球的方向，还是也能指出它有多远？</summary><p>可以指出方向。沿 OA 再向前挪动球，它的中心仍留在同一条线上。要把这条线从真实照片里画出来，还得先把像素格换成几何长度。</p></details>
+</section>
+</section>
+<section class="lecture-section"><h4 id="camera-px">2　把照片上的格数，变成一把量方向的尺</h4>
+<p>左相机输出一张 1200 × 800 px 的照片。球点可以用“第几列、第几行”记下来，但画上一节那条线，需要知道像面上的偏移和光心到像面的距离。两者必须用同一种尺子量。先把照片上的一格和镜头里的毫米联系起来。</p>
+<p>设这台相机的有效感光区宽 6 mm、高 4 mm，每个方向相邻像素中心相距 0.005 mm。用宽度除以这个间距，就得到原始图像的列数。</p>
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>W</mi><mo>=</mo><mfrac><mrow><mn>6</mn><mtext> </mtext><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">m</mi></mrow></mrow><mrow><mn>0.005</mn><mtext> </mtext><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">/</mi><mtext>格</mtext></mrow></mrow></mfrac><mo>=</mo><mn>1200</mn><mtext> </mtext><mtext>格</mtext></mrow><annotation encoding="application/x-tex">W=\frac{6\,\mathrm{mm}}{0.005\,\mathrm{mm/格}}=1200\,\text{格}</annotation></semantics></math><span class="eq-number">(1)</span></div>
+<p>同样，4 mm 高的感光区能排 800 行。这里量的是<strong>像素中心间距</strong>；每格内部真正感光的面积取决于芯片设计。在屏幕上放大照片或把它印大，芯片上这 0.005 mm 不会改变。</p>
+<details class="practice" id="camera-exercise-3"><summary><b>练习 3</b>　球点的像在芯片上偏了 0.2 mm，照片上应偏多少格？</summary><p>0.2 ÷ 0.005 = 40 格。这样我们可以把图里的“偏右 40 格”换成一个实际长度。</p></details>
+<section class="lecture-subsection"><h5 id="camera-focal-pixels">2.1　把焦距也换成像素，才可以直接相除</h5>
+<p>有一种更方便的算法：既然照片已经用格数记录，就用同一把尺量焦距。本例取用于投影的焦距 4 mm。横向用相邻两列的中心间距量，得到 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>x</mi></msub></mrow><annotation encoding="application/x-tex">f_x</annotation></semantics></math>；纵向用相邻两行的中心间距量，得到 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">f_y</annotation></semantics></math>。</p>
+<figure><img src="images/camera-geometry/pixel-focal-lengths.png" width="1600" height="840" loading="lazy" decoding="async" alt="从整块芯片放大到四行四列：绿色横线与橙色竖线各跨一个像素间距。4 mm 的焦距按任一方向换算，都是 800 px。"><figcaption><span class="fig-number">图 5</span>从整块芯片放大到四行四列：绿色横线与橙色竖线各跨一个像素间距。4 mm 的焦距按任一方向换算，都是 800 px。</figcaption></figure>
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>f</mi><mi>x</mi></msub><mo>=</mo><mfrac><mi>f</mi><msub><mi>p</mi><mi>x</mi></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>f</mi><mi>y</mi></msub><mo>=</mo><mfrac><mi>f</mi><msub><mi>p</mi><mi>y</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">f_x=\frac{f}{p_x},\qquad f_y=\frac{f}{p_y}</annotation></semantics></math><span class="eq-number">(2)</span></div>
+<p><strong>1200 列是照片的宽度；800 px 是焦距用横向像素尺量出来的长度。</strong>方形像素、原始图像、无拉伸时，理想模型给出 fx = fy。非方形像素、横纵缩放不一致或实际标定的测量误差，都可能让两者不同。</p>
+<p>现在试着画那条线。如果球点相对光轴偏右 40 格，焦距相当于 800 格，线的“向右 ÷ 向前”就是 40/800，也就是 1/20。沿这条线，每向前 20 cm 就向右偏 1 cm。毫米算法得到同一个方向：0.2 mm ÷ 4 mm = 1/20。</p>
+<figure><img src="images/camera-geometry/focal-length-and-image-offset.png" width="1600" height="842" loading="lazy" decoding="async" alt="同一根绿线穿过两个备选像面，分别偏离光轴 40 px 和 80 px。两种焦距下偏移与焦距的比值相同。"><figcaption><span class="fig-number">图 6</span>同一根绿线穿过两个备选像面，分别偏离光轴 40 px 和 80 px。两种焦距下偏移与焦距的比值相同。</figcaption></figure>
+<details class="practice" id="camera-exercise-4"><summary><b>练习 4</b>　只把输出高度从 800 行压到 400 行，宽度不变，计算这张图时应该用什么 fx、fy？</summary><p>横向仍是 800 px，纵向变为 400 px。镜头和传感器没有动，改变的是输出照片纵向的计量单位。</p></details>
+</section>
+<section class="lecture-subsection"><h5 id="camera-size">2.2　这把尺能量出多大一段物体？</h5>
+<p>刚才用一条线画出一个点。同样画出物体上下端的两条线，就能量大小。为了让两端容易辨认，暂时在球旁立一张高 100 mm 的卡片，正面朝向相机。先把它放到已知深度 2000 mm 处，观察成像规律；稍后移走卡片，测球时不预设球的距离。</p>
+<figure><img src="images/camera-geometry/card-size.png" width="1600" height="860" loading="lazy" decoding="async" alt="临时把已知高度的小卡片放到球旁。顶端在虚拟像面上留下橙点，两条橙色竖边分别是像高和物高。"><figcaption><span class="fig-number">图 7</span>临时把已知高度的小卡片放到球旁。顶端在虚拟像面上留下橙点，两条橙色竖边分别是像高和物高。</figcaption></figure>
+<p>小三角形的高与底之比等于大三角形的高与底之比。用焦距乘上“真实高度 ÷ 深度”，便得到像在芯片上有多高；再除以纵向格距，就知道跨了多少行。</p>
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>h</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">m</mi></mrow></msub><mo>=</mo><mi>f</mi><mfrac><msub><mi>H</mi><mtext>物</mtext></msub><mi>Z</mi></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>h</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">x</mi></mrow></msub><mo>=</mo><msub><mi>f</mi><mi>y</mi></msub><mfrac><msub><mi>H</mi><mtext>物</mtext></msub><mi>Z</mi></mfrac></mrow><annotation encoding="application/x-tex">h_{\rm mm}=f\frac{H_{\rm 物}}{Z},\qquad h_{\rm px}=f_y\frac{H_{\rm 物}}{Z}</annotation></semantics></math><span class="eq-number">(3)</span></div>
+<p>代入这张卡片：4 × 100 ÷ 2000 = 0.2 mm，也就是 40 px。这里的<strong>深度 Z</strong>沿光轴量。把卡片平移到视野右侧，斜着量到它的距离增大，但只要没向前或向后移动，深度不变。</p>
+<details class="practice" id="camera-exercise-5"><summary><b>练习 5</b>　看到一张高 40 px 的卡片，能直接说它高 100 mm 吗？</summary><p>要知道深度才行。100 mm 高、深度 2 m 的卡片，和 200 mm 高、深度 4 m 的卡片都高 40 px。像的大小本身也只提供一个比例。</p></details>
+</section>
+<section class="lecture-subsection"><h5 id="camera-framing">2.3　先确认要量的端点确实在照片里</h5>
+<p>刚才数 40 行，默认卡片的上下两端都拍进来了。芯片有边界，放在边缘的卡片即使比整张图矮，也可能有一端落到外面。图中放大了卡片像，方便看清裁掉的是哪一段。</p>
+<figure><img src="images/camera-geometry/frame-bounds.png" width="1600" height="840" loading="lazy" decoding="async" alt="保持卡片像高和芯片大小，只改变取景位置。右图越过上边界的部分不能靠数像素恢复。"><figcaption><span class="fig-number">图 8</span>保持卡片像高和芯片大小，只改变取景位置。右图越过上边界的部分不能靠数像素恢复。</figcaption></figure>
+<p>从 O 分别向芯片上、下边缘连线，两线夹出的角叫<strong>竖直视场角</strong>。焦距固定，感光区域越高，能容纳的角度越大。相机向后退，同一物体占的角度变小，也能拍得更全。现在移开卡片，留下两台相机都能看见的球点。要读它的<strong>位置</strong>，还差一个起点：光轴究竟穿过照片的哪一格？</p>
+<details class="practice" id="camera-exercise-6"><summary><b>练习 6</b>　只裁掉上下边缘，仍保留球点，会改变拍到的竖直方向范围吗？</summary><p>会变小。即使中心处的每个物体仍占原来的格数，来自边缘的方向也可能已经丢失。</p></details>
+</section>
+</section>
+<section class="lecture-section"><h4 id="camera-principal-point">3　标定左相机，把一个像素读成一条视线</h4>
+<p>假设左图把球点记录在第 642 列、第 398 行（从 0 计数）。刚才算方向时用的是偏右 <strong>40</strong> 格。为什么不用 642？因为 642 从左上角起算，而三角形的横边从<strong>光轴与像面的交点</strong>起算。这个交点叫<strong>主点 C</strong>，记作 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>c</mi><mi>x</mi></msub><mo separator="true">,</mo><msub><mi>c</mi><mi>y</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(c_x,c_y)</annotation></semantics></math>。</p>
+<figure><img src="images/camera-geometry/principal-point.png" width="1600" height="852" loading="lazy" decoding="async" alt="从整幅左图放大球点所在的一行。橙点在第 642 列；要读横向偏移，还需用棋盘确定光轴交点 C 的列坐标。"><figcaption><span class="fig-number">图 9</span>从整幅左图放大球点所在的一行。橙点在第 642 列；要读横向偏移，还需用棋盘确定光轴交点 C 的列坐标。</figcaption></figure>
+<details class="practice" id="camera-exercise-7"><summary><b>练习 7</b>　拿到第 642 列这个观测值，如果还不知道主点在哪一列，能确定球相对光轴偏右多少格吗？</summary><p>不能。横向偏移等于球点列坐标减去主点列坐标。所以下一步要先找到这台相机的主点。</p></details>
+<section class="lecture-subsection"><h5 id="camera-calibration">3.1　在画射线之前，先量准它的起点和刻度</h5>
+<p>现在用真实运动相机拍摄。1200 × 800 只能告诉我们边界，规格表上的 4 mm 也只给了焦距的起始估计。主点可能因装配偏移，实际输出还可能做过几何处理。直接把一半图宽当主点，画出的线就可能从一开始便偏了。</p>
+<p>固定将要使用的镜头和拍摄模式，先拍一块每格边长 25 mm 的棋盘。每个角点在棋盘上有已知位置，在照片上又有可测的像素位置。把板移到中心和边缘，改变倾斜角度，再拍几张。所有照片共用一套镜头参数；每张照片里棋盘自己的位置和朝向可以不同。OpenCV 的 <code>calibrateCamera</code> 利用这些对应点估计焦距、主点、镜头畸变和各次棋盘位姿，使角点投回照片时贴近实测点。这一步叫<strong>内参标定</strong>。</p>
+<figure><img src="images/camera-geometry/intrinsics-on-court.png" width="1600" height="824" loading="lazy" decoding="async" alt="相机不动，拍摄同一棋盘的不同姿态。十字标出同一个内部角点，在不同照片中能读出不同的像素坐标。"><figcaption><span class="fig-number">图 10</span>相机不动，拍摄同一棋盘的不同姿态。十字标出同一个内部角点，在不同照片中能读出不同的像素坐标。</figcaption></figure>
+<p>为便于手算，设标定后这组透视图的 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>x</mi></msub><mo>=</mo><msub><mi>f</mi><mi>y</mi></msub><mo>=</mo><mn>800</mn></mrow><annotation encoding="application/x-tex">f_x=f_y=800</annotation></semantics></math> px，左图主点是 (602, 398)。现在能读出真正的横边了：642 − 602 = 40 格。竖直偏移是 398 − 398 = 0。这条视线与主点等高，每向前 20 cm 就向右偏 1 cm。<strong>沿它走 1 米和 2 米，都符合左图的观测。</strong></p>
+<p>反过来，从空间位置算回像素时，先用焦距把横、纵方向的比例换成格数，再加上主点坐标。这里 X 向右、Y 向下、Z 向前，采用正向虚拟像面。</p>
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>u</mi><mo>=</mo><msub><mi>c</mi><mi>x</mi></msub><mo>+</mo><msub><mi>f</mi><mi>x</mi></msub><mfrac><mi>X</mi><mi>Z</mi></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>v</mi><mo>=</mo><msub><mi>c</mi><mi>y</mi></msub><mo>+</mo><msub><mi>f</mi><mi>y</mi></msub><mfrac><mi>Y</mi><mi>Z</mi></mfrac></mrow><annotation encoding="application/x-tex">u=c_x+f_x\frac{X}{Z},\qquad v=c_y+f_y\frac{Y}{Z}</annotation></semantics></math><span class="eq-number">(4)</span></div>
+<p>这次量出的四个数经常被排成一个矩阵，方便软件同时算横、纵坐标。后面见到 K，可以把它读作“这张图的投影尺度和起算位置”。</p>
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>K</mi><mo>=</mo><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center center center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><msub><mi>f</mi><mi>x</mi></msub></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><msub><mi>c</mi><mi>x</mi></msub></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><msub><mi>f</mi><mi>y</mi></msub></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><msub><mi>c</mi><mi>y</mi></msub></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">K=\begin{pmatrix} f_x&amp;0&amp;c_x\\0&amp;f_y&amp;c_y\\0&amp;0&amp;1\end{pmatrix}</annotation></semantics></math><span class="eq-number">(5)</span></div>
+<details class="practice" id="camera-exercise-8"><summary><b>练习 8</b>　如果把主点横坐标错当成 600，同一个第 642 列会被读成偏右多少格？</summary><p>会读成 42 格。即使焦距正确，射线也已经偏了。经验证的出厂参数若与当前镜头和模式匹配，就可以直接使用，无须每次拍摄都摆棋盘。</p></details>
+</section>
+<section class="lecture-subsection"><h5 id="camera-processing">3.2　读的是原片、裁剪图，还是防抖后的成片？</h5>
+<p>取左图的这条线，还得保证内参和正在看的图配套。比如先从左边裁去 100 列：球点从第 642 列变成第 542 列，主点也从 602 变成 502。两者相减仍是 40，焦距仍是 800 px。若把图像横向缩小一半，偏移和横向像素焦距则都要减半，方向同样不变。</p>
+<figure><img src="images/camera-geometry/crop-preserves-ray.png" width="1600" height="796" loading="lazy" decoding="async" alt="裁前读球点第 642 列，裁后读第 542 列。主点随图像原点一起改变，两次都得到偏右 40 px。"><figcaption><span class="fig-number">图 11</span>裁前读球点第 642 列，裁后读第 542 列。主点随图像原点一起改变，两次都得到偏右 40 px。</figcaption></figure>
+<p>按 2 × 2 合并像素时，在其余步骤不变的条件下，横纵像素焦距通常都约减半。去畸变或鱼眼转透视后，要用新图的投影参数；鱼眼原片则应按匹配的鱼眼模型把像素还原成方向，不能直接套用前面的 40/800。</p>
+<p>如果骑车时开了<strong>陀螺仪防抖</strong>，相机还可能逐帧旋转、变形、裁剪画面。算法要知道 IMU（惯性测量单元）测得的转动对应相机的哪个轴，以及这次转动对应哪一帧。前者用到相机与 IMU 之间的<strong>相对朝向</strong>，后者需要<strong>时间同步</strong>；涉及平移的视觉惯性定位还会用到两者的相对位置。用成片精确测量时，要取得逐帧映射或相应的等效模型。我们的球场例子使用与标定匹配的透视图，继续沿刚才的视线找球。</p>
+<details class="practice" id="camera-exercise-9"><summary><b>练习 9</b>　如果只想回看片段，和要从同一片段测出球的位置，对标定的要求一样吗？</summary><p>回看可以直接用相机处理好的画面。测量还需要知道最终像素对应什么方向，以及这个对应关系在拍摄中是否变化。</p></details>
+</section>
+</section>
+<section class="lecture-section"><h4 id="camera-pose">4　标定两台相机的关系，让右图决定深度</h4>
+<p>揭开右相机，右图读到同一个球点在第 562 列。设右图也已标定，主点同为 (602, 398)，焦距同为 800 px，球点跟主点等高。因此左相机说“球偏右 40 格”，右相机说“球偏左 40 格”。光凭这两个角度还量不出米数：如果不知道两台相机隔了多远，小三角形和放大一倍的大三角形都能有同样的角度。</p>
+<p>为了给这个三角形一条已知底边，把两台相机固定在支架上，让它们同时拍刚才那块已知格距的棋盘，换几种姿态拍成对照片。棋盘在变，但镜头之间的摆法一直相同。用两台各自的内参和这些成对角点，<code>stereoCalibrate</code> 可以求出怎样把一点从左相机坐标系换到右相机坐标系。这组旋转和平移叫<strong>双目外参</strong>。棋盘格距以厘米输入，求出的平移也以厘米表示。</p>
+<figure><img src="images/camera-geometry/stereo-rig-calibration.png" width="1600" height="928" loading="lazy" decoding="async" alt="左右镜头同时看见同一个棋盘角点。已知棋盘格距给出真实尺度，由多对照片求支架上两台相机之间的旋转和平移。"><figcaption><span class="fig-number">图 12</span>左右镜头同时看见同一个棋盘角点。已知棋盘格距给出真实尺度，由多对照片求支架上两台相机之间的旋转和平移。</figcaption></figure>
+<p>设测得右光心在左光心右方 20 cm，光轴平行，无前后或高低错位。若只将右相机抬高 5 cm 而朝向不变，水平间距仍用来配水平视差，同时还会出现竖直视差。这里先保持两机等高。这样，同一个点从左相机看若在右边 X cm，换到右相机看就是 X − 20 cm。若实际镜头有转角，应按测得的位姿画两条空间射线，或先把图像做双目校正。<strong>外参决定两条线从哪里出发、各朝哪里；它在求深度之前就要用。</strong></p>
+<details class="practice" id="camera-exercise-10"><summary><b>练习 10</b>　固定支架整体搬到球场边，和单独拧歪右镜头，哪一种会改变接下来要用的双目外参？</summary><p>单独拧歪右镜头会改变两台之间的相对朝向，要重新确定外参。刚性支架整体搬动仍可沿用镜头间外参；全景相机多镜头的拼接也依赖这种相对关系。</p></details>
+<section class="lecture-subsection"><h5 id="camera-reprojection">4.1　让右图来挑深度：一个在 1 米处的球会落在哪里？</h5>
+<p>左图留下了一整条射线，双目标定又告诉我们右相机的位置。现在可以用右图挑选深度。具体做法是，对每个候选空间点，先算“若球在这里，两张图各应该看见什么”，再比较哪一个与观测贴得更近。把空间点这样投回照片，就叫<strong>重投影</strong>。</p>
+<figure><img src="images/camera-geometry/stereo-triangulation-and-reprojection.png" width="1600" height="902" loading="lazy" decoding="async" alt="只试深度 1 m。左图的叉号盖住橙点，右图的叉号却落在 −120 px，距离实测 −40 px 有 80 px。先排除这个候选。"><figcaption><span class="fig-number">图 13</span>只试深度 1 m。左图的叉号盖住橙点，右图的叉号却落在 −120 px，距离实测 −40 px 有 80 px。先排除这个候选。</figcaption></figure>
+<p>候选深度是 <strong>1 m</strong> 时，左射线向右偏了 5 cm。换到右相机的坐标，这个点在左边 15 cm，投回右图得到 800 × (−15) ÷ 100 = −120 px。实测是 −40 px，这个候选点在右图错开了 <strong>80 px</strong>。</p>
+<p>1 m 这个候选点因此被右图排除了。接下来要找的是能让右图预测值从 −120 px 变成 −40 px 的那个深度。只要写出两个三角形的关系，就能直接解它。</p>
+<details class="practice" id="camera-exercise-11"><summary><b>练习 11</b>　若只看左图，候选深度 1 m 的重投影误差是零。此时能选定 1 m 吗？</summary><p>还不能。沿左射线的其他深度也符合左图。右图提供了挑选深度所缺的另一个方向。</p></details>
+</section>
+<section class="lecture-subsection"><h5 id="camera-stereo">4.2　用两张图直接求出符合条件的深度</h5>
+<p>不必逐个试深度。上一步已经得到一个求解条件：左射线上的球点投到右图时，必须落在右图主点左侧 40 px。左射线每向前 20 cm 就向右偏 1 cm；右射线每向前 20 cm 就向左偏 1 cm。<strong>每向前走一段 20 cm，两线之间的空隙就少 2 cm。</strong> 起初相隔 20 cm，一共走十段，两条线便碰到了同一个点。左右焦距相同，两条射线分别向内偏同样的角度，所以它们在两台相机正中间相交。球点相对左相机的<strong>横向偏移是 10 cm</strong>。左图已告诉我们向前走的距离是横向偏移的 20 倍，这也就是上面十段各长 20 cm 的路程，深度为 <strong>200 cm，也就是 2 m</strong>。</p>
+<figure id="camera-depth-geometry"><img src="images/camera-geometry/optical-axis-and-depth.png" width="1600" height="1156" loading="lazy" decoding="async" alt="从两光心的 20 cm 间距出发。在前方 20 cm 处余 18 cm，在 1 m 处余 10 cm，再向前才相遇。"><figcaption><span class="fig-number">图 14</span>从两光心的 20 cm 间距出发。在前方 20 cm 处余 18 cm，在 1 m 处余 10 cm，再向前才相遇。</figcaption></figure>
+<figure><img src="images/camera-geometry/shared-triangles.png" width="1600" height="910" loading="lazy" decoding="async" alt="只保留左视线。沿光轴读 800 px 与 Z，沿虚拟像面和对应的空间横边读 40 px 与 10 cm，小三角形嵌在大三角形内。"><figcaption><span class="fig-number">图 15</span>只保留左视线。沿光轴读 800 px 与 Z，沿虚拟像面和对应的空间横边读 40 px 与 10 cm，小三角形嵌在大三角形内。</figcaption></figure>
+<p>如果交点没在中间，也可以用同一个思路。左、右两条射线的横向斜率分别为 40/800 和 −40/800。从两个光心同时向前走，每前进相同的深度，两条线的横向间距就按这两个斜率之差缩短。从间距 20 cm 走到间距为零，正好相交。这种从多幅图找空间点的做法叫<strong>三角化</strong>。</p>
+<p>把两边完整的偏移差记为 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math>，它叫<strong>视差</strong>，本例为 40 − (−40) = 80 px。把起点间距记为 <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><mn>0.20</mn></mrow><annotation encoding="application/x-tex">B=0.20</annotation></semantics></math> m，就能写出上述过程的平行双目公式。</p>
+<div class="eq" id="camera-disparity"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>Z</mi><mo>=</mo><mfrac><mrow><msub><mi>f</mi><mi>x</mi></msub><mi>B</mi></mrow><mi>d</mi></mfrac><mo>=</mo><mfrac><mrow><mn>800</mn><mo>×</mo><mn>0.20</mn></mrow><mn>80</mn></mfrac><mtext> </mtext><mi mathvariant="normal">m</mi><mo>=</mo><mn>2</mn><mtext> </mtext><mi mathvariant="normal">m</mi></mrow><annotation encoding="application/x-tex">Z=\frac{f_x B}{d}=\frac{800\times0.20}{80}\,\mathrm{m}=2\,\mathrm{m}</annotation></semantics></math><span class="eq-number">(6)</span></div>
+<p>真正测量时，两张照片的球点都可能偏一两个像素，两条空间射线可能略微错开。这时仍然沿用刚才的选点标准，寻找一个在两张图上都尽量贴近观测的三维点。</p>
+<details class="practice" id="camera-exercise-12"><summary><b>练习 12</b>　保持镜头和支架不动，如果视差只有 40 px，两条射线需要向前走多远才相交？</summary><p>4 m。两条线每向前一米缩短的横向间距只有原来的一半，要走两倍深度才能相遇。</p></details>
+</section>
+<section class="lecture-subsection"><h5 id="camera-field-position">4.3　什么时候还需要球场自己的坐标？</h5>
+<p>此刻可以报告，球点在左相机右方 10 cm、前方 2 m，与光心等高。如果任务到这里就结束，球场的原点放在哪里都不影响答案。如果教练接着问“球离边线多少米”，才出现一个新的未知量：左相机相对球场怎样摆放？</p>
+<figure><img src="images/camera-geometry/field-position.png" width="1600" height="836" loading="lazy" decoding="async" alt="把问题改成“到边线有多远”，才需要场地自己的参照系。地面图为俯视示意，球指同一枚橙色标记。"><figcaption><span class="fig-number">图 16</span>把问题改成“到边线有多远”，才需要场地自己的参照系。地面图为俯视示意，球指同一枚橙色标记。</figcaption></figure>
+<p>在球场上挑出真实位置已知的标记，找它们在照片上的像素位置。已有相机内参时，可用 <code>solvePnP</code> 求出从球场坐标系到相机坐标系的变换，再用逆变换把球的位置写回球场坐标。换一个机位，这组现场外参就会变；双目支架只要没松，两镜头之间的外参仍可沿用。</p>
+<p>由此也能判断运动相机出厂时需要知道什么：镜头成像和畸变、固定镜头之间的摆放、固定 IMU 的安装朝向，都是设备自身可以测的量。现场机位相对球场的位置则要在现场确定。能否共用一套出厂参数，取决于装配差异会不会让测深、拼接或防抖超出允许误差；可以用未参与拟合的观测和已知尺寸验证，再决定是否需要逐台标定。</p>
+<details class="practice" id="camera-exercise-13"><summary><b>练习 13</b>　把整套支架挪走后，如果只关心“球离左镜头多深”，与关心“球离边线多远”，哪一个必须更新球场外参？</summary><p>报告到边线的距离需要更新机位相对球场的外参；只求左相机坐标中的深度，仍用两台相机之间的相对位姿。</p></details>
+</section>
+</section>
+<p id="camera-quiz">重读时可以从你的测量停下的地方接上：<a href="#camera-calibration">还不能把像素画成射线</a>，或<a href="#camera-reprojection">已经有射线，但深度仍未知</a>。</p>
+</article>
+            <article class="writing-article" id="writing-detail-building-a-personal-website-one-decision-at-a-time" data-detail aria-labelledby="writing-detail-building-a-personal-website-one-decision-at-a-time-title" tabindex="0" hidden>
               <h3 id="writing-detail-building-a-personal-website-one-decision-at-a-time-title">Building a personal website, one decision at a time</h3>
               <nav class="article-toc" aria-label="Article contents"><a class="toc-level-3" href="#writing-detail-building-a-personal-website-one-decision-at-a-time-title">Contents</a></nav>
               <p class="detail-meta">Website notes</p>
@@ -391,6 +533,17 @@
     function restoreSection() {
       const [name, query = ''] = location.hash.slice(1).split('?');
       if (name === 'content') return;
+      const heading = document.getElementById(name);
+      const article = heading?.closest('#panel-writing article[data-detail]');
+      if (article) {
+        const writing = listings.get('writing');
+        const index = writing.details.indexOf(article);
+        if (index >= 0) {
+          showSection('writing', { entryId: writing.items[index].dataset.entryId });
+          heading.scrollIntoView();
+          return;
+        }
+      }
       const params = new URLSearchParams(query);
       const requestedPage = params.get('page');
       const page = requestedPage !== null && /^\d+$/.test(requestedPage) ? Number(requestedPage) : 1;
