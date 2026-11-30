@@ -1,8 +1,8 @@
-# Personal site
+# Archive
 
 A static personal website with writing, projects, and photography.
 
-Website: https://crucifixion-fxl.github.io/personal-site/
+Website: https://crucifixion-fxl.github.io/Archive/
 
 ## Local preview
 
