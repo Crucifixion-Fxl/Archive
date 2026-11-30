@@ -61,11 +61,11 @@
     [data-paginated-list] > [hidden] { display:block !important; visibility:hidden; }
     [data-paginated-list] > .outside-folder[hidden] { display:none !important; }
     #panel-about, #panel-contact { max-width:46rem; }
-    #panel-writing > .section-title, #panel-writing > .reader-layout { max-width:52rem; }
+    #writing-heading, #panel-writing > .reader-layout { max-width:52rem; }
     #panel-writing > .reader-layout { display:block; }
     #writing-list .entry-button { display:flex; justify-content:space-between; align-items:baseline; gap:16px; text-decoration:none; }
     #writing-list .entry-button:hover .entry-title { text-decoration:underline; }
-    #writing-list .entry-meta { flex-shrink:0; margin:0; }
+    #writing-list .entry-meta { display:none; }
     .reader-detail { padding-top:8px; }
     .reader-detail h3 { font-size:1.6rem; line-height:1.4; font-weight:700; margin:0 0 12px; }
     .reader-detail .detail-meta { font-size:.9375rem; line-height:1.6; color:var(--muted); margin:0 0 24px; }
@@ -149,13 +149,12 @@
         <p>The site is starting small: a few notes on making it, a project in progress, and a space for photographs.</p>
       </section>
       <section id="panel-writing" role="tabpanel" aria-labelledby="tab-writing" tabindex="0" hidden>
-        <h2 class="section-title">Writing</h2>
+        <div id="writing-heading">
+          <a id="back-to-folders" href="#writing" hidden>Folders</a>
+          <h2 id="writing-heading-title" class="section-title" tabindex="-1">Writing</h2>
+        </div>
         <div class="folder-browser">
           <nav id="writing-folders" aria-label="Writing folders"></nav>
-          <div class="folder-location">
-            <a id="writing-all" href="#writing">All articles</a>
-            <span id="folder-path" hidden><span aria-hidden="true"> / </span><strong></strong></span>
-          </div>
         </div>
         <div class="reading-tools" hidden>
           <button id="back-to-writing" type="button">Back to Writing</button>
@@ -536,45 +535,56 @@
     ]);
     const writingItems = listings.get('writing').items;
     for (const [slug, folder] of folders) {
-      const count = writingItems.filter(item => item.dataset.folder === slug).length;
-      if (!count) continue;
+      const entries = writingItems.filter(item => item.dataset.folder === slug);
+      if (!entries.length) continue;
+      const firstEntry = entries[0].querySelector('.entry-button');
+      const article = document.getElementById(firstEntry.getAttribute('aria-controls'));
       const link = document.createElement('a');
       link.className = 'folder-link';
       link.href = '#writing?folder=' + slug;
       link.dataset.folder = slug;
       link.style.setProperty('--folder-hue', folder.hue);
-      const icon = document.createElement('span');
-      icon.className = 'folder-icon';
-      icon.setAttribute('aria-hidden', 'true');
+      const preview = document.createElement('span');
+      preview.className = 'folder-preview';
+      preview.setAttribute('aria-hidden', 'true');
+      const sheet = document.createElement('span');
+      sheet.className = 'preview-sheet';
+      sheet.lang = article.lang || document.documentElement.lang;
+      const title = document.createElement('strong');
+      title.className = 'preview-title';
+      title.textContent = article.querySelector('h3').textContent;
+      const excerpt = document.createElement('span');
+      excerpt.className = 'preview-text';
+      excerpt.textContent = article.querySelector('p:not(.detail-meta)')?.textContent || '';
+      sheet.append(title, excerpt);
+      preview.append(sheet);
+
+      const caption = document.createElement('span');
+      caption.className = 'folder-caption';
       const label = document.createElement('span');
       label.className = 'folder-name';
       label.textContent = folder.name;
       const countLabel = document.createElement('span');
       countLabel.className = 'folder-count';
-      countLabel.textContent = count + (count === 1 ? ' article' : ' articles');
-      link.append(icon, label, countLabel);
+      countLabel.textContent = entries.length + (entries.length === 1 ? ' article' : ' articles');
+      caption.append(label, countLabel);
+      link.append(preview, caption);
       folderNav.append(link);
     }
-    function showFolderPath(slug) {
-      for (const link of folderNav.children) {
-        if (link.dataset.folder === slug) link.setAttribute('aria-current', 'true');
-        else link.removeAttribute('aria-current');
-      }
-      const path = document.getElementById('folder-path');
-      path.hidden = !slug;
-      path.querySelector('strong').textContent = folders.get(slug)?.name || '';
-      const all = document.getElementById('writing-all');
-      if (slug) all.removeAttribute('aria-current');
-      else all.setAttribute('aria-current', 'page');
+    function showWritingFolder(slug) {
+      const inFolder = folders.has(slug);
+      document.getElementById('writing-heading-title').textContent = inFolder ? folders.get(slug).name : 'Writing';
+      document.getElementById('back-to-folders').hidden = !inFolder;
+      document.querySelector('.folder-browser').hidden = inFolder;
+      document.querySelector('#panel-writing .reader-layout').hidden = !inFolder;
     }
     function renderPage(name, requestedPage, requestedEntry, folder) {
       const listing = listings.get(name);
       if (!listing) return;
       const requestedIndex = listing.items.findIndex(item => item.dataset.entryId === requestedEntry);
       const scope = folder === undefined ? listing.folder : folder;
-      const validScope = name === 'writing' && folders.has(scope) &&
-        (requestedIndex < 0 || listing.items[requestedIndex].dataset.folder === scope);
-      const activeFolder = validScope ? scope : null;
+      const articleFolder = listing.items[requestedIndex]?.dataset.folder;
+      const activeFolder = articleFolder || (name === 'writing' && folders.has(scope) ? scope : null);
       if (listing.folder !== activeFolder) listing.selectedByPage.clear();
       listing.folder = activeFolder;
 
@@ -584,7 +594,7 @@
         indices.push(index);
       });
       listing.total = Math.max(1, Math.ceil(indices.length / listing.pageSize));
-      const page = Number(requestedPage);
+      const page = name === 'writing' && !activeFolder ? 1 : Number(requestedPage);
       listing.page = Math.min(listing.total, Math.max(1, Number.isSafeInteger(page) ? page : 1));
       if (requestedIndex >= 0) listing.page = Math.floor(indices.indexOf(requestedIndex) / listing.pageSize) + 1;
       const first = indices[(listing.page - 1) * listing.pageSize];
@@ -607,7 +617,7 @@
         }
         listing.details[index].hidden = !selected;
       });
-      if (name === 'writing') showFolderPath(activeFolder);
+      if (name === 'writing') showWritingFolder(activeFolder);
       listing.controls.hidden = listing.total <= 1;
       listing.controls.querySelector('[data-page-step="-1"]').disabled = listing.page === 1;
       listing.controls.querySelector('[data-page-step="1"]').disabled = listing.page === listing.total;
@@ -665,7 +675,7 @@
     });
     tabs.forEach((tab, index) => {
       tab.addEventListener('click', () => {
-        showSection(tab.dataset.section, { updateUrl: true });
+        showSection(tab.dataset.section, { updateUrl:true, folder:null });
         if (compactLayout.matches) {
           menuToggle.setAttribute('aria-expanded', 'false');
           document.getElementById(tab.getAttribute('aria-controls')).focus({ preventScroll: true });
@@ -735,6 +745,8 @@
       target.scrollIntoView();
     });
     function restoreSection() {
+      const writing = listings.get('writing');
+      const previousFolder = writing.folder;
       const previousArticle = document.body.classList.contains('reading') ? listings.get('writing').selected : null;
       const [name, query = ''] = location.hash.slice(1).split('?');
       if (name === 'content') return;
@@ -761,7 +773,12 @@
         updateRoute(name, true);
       }
       if (name === 'writing' && previousArticle !== null && !document.body.classList.contains('reading')) {
-        listings.get('writing').buttons[previousArticle].focus({ preventScroll:true });
+        writing.buttons[previousArticle].focus({ preventScroll:true });
+      } else if (name === 'writing' && !document.body.classList.contains('reading') && previousFolder !== writing.folder) {
+        const focusTarget = writing.folder
+          ? document.getElementById('writing-heading-title')
+          : Array.from(folderNav.children).find(link => link.dataset.folder === previousFolder);
+        focusTarget?.focus({ preventScroll:true });
       }
     }
     window.addEventListener('popstate', restoreSection);
