@@ -22,10 +22,14 @@
     if (value) value.textContent = dark ? 'Dark' : 'Light';
   }
 
+  function updateButtons() {
+    document.querySelectorAll(buttons).forEach(updateButton);
+  }
+
   function apply(appearance) {
     if (appearance === root.dataset.scheme) return;
     root.dataset.scheme = appearance;
-    document.querySelectorAll(buttons).forEach(updateButton);
+    updateButtons();
     window.dispatchEvent(new CustomEvent('archive-theme-change', { detail: appearance }));
   }
 
@@ -54,10 +58,15 @@
     const appearance = root.dataset.archiveAppearance;
     if (appearance === 'light' || appearance === 'dark') apply(appearance);
   });
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll(buttons).forEach(button => {
-      updateButton(button);
-      button.addEventListener('click', () => sync(root.dataset.scheme === 'dark' ? 'light' : 'dark'));
-    });
+  // The controls can be visible while deferred reader or notebook scripts are loading.
+  document.addEventListener('click', event => {
+    if (event.target instanceof Element && event.target.closest(buttons)) {
+      sync(root.dataset.scheme === 'dark' ? 'light' : 'dark');
+    }
   });
+  if (document.readyState === 'loading') {
+    document.addEventListener('readystatechange', updateButtons, { once: true });
+  } else {
+    updateButtons();
+  }
 })();
