@@ -34,7 +34,7 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=4">
+  <link rel="stylesheet" href="reader.css?v=5">
   <script defer src="highlights.js"></script>
 </head>
 <body id="top">
@@ -390,24 +390,53 @@
       </section>
 
       <section id="panel-photography" role="tabpanel" aria-labelledby="tab-photography" tabindex="0" hidden>
-        <h2 class="section-title" id="photography-title">Photography</h2>
-        <p>A collection of places, light, and moments. Updated from time to time.</p>
-        <p class="sample-note">The photographs below are credited layout samples, not my own work.</p>
-        <div class="reader-layout photo-reader">
-          <div class="reader-sidebar"><ul id="photography-list" class="entry-list photo-list" data-paginated-list="photography" data-page-size="5" aria-label="Photography entries">
-            <li data-page-item data-entry-id="ljotipollur"><button aria-controls="photography-detail-ljotipollur" class="entry-button photo-button is-selected" data-photo="ljotipollur" aria-pressed="true"><span class="entry-title">Ljótipollur, Iceland</span><span class="entry-meta">August 12, 2020</span></button></li>
-            <li data-page-item data-entry-id="landmannalaugar"><button aria-controls="photography-detail-landmannalaugar" class="entry-button photo-button" data-photo="landmannalaugar" aria-pressed="false"><span class="entry-title">Landmannalaugar, Iceland</span><span class="entry-meta">August 12, 2020</span></button></li>
+        <div id="photo-index">
+          <header class="photo-index-header">
+            <h2 class="section-title">Photography</h2>
+            <p class="sample-note">Sample photographs from Iceland by Syony.</p>
+          </header>
+          <ul id="photography-list" class="entry-list" data-page-size="5" aria-label="Photographs">
+            <li data-page-item data-entry-id="ljotipollur">
+              <template>
+                <figure data-photo-detail="ljotipollur" data-thumbnail="images/photography/thumbs/ljotipollur.jpg">
+                  <img src="images/ljotipollur-crater-lake.jpg" width="3840" height="2160" alt="The blue water of Ljótipollur crater lake below a green volcanic hillside in Iceland">
+                  <figcaption>
+                    <strong>Ljótipollur, Iceland</strong>
+                    <time datetime="2020-08-12">August 12, 2020</time>
+                    <span class="photo-credit">Photo by <a href="https://commons.wikimedia.org/wiki/File:Lj%C3%B3tipollur_crater_lake.jpg" target="_blank" rel="noopener noreferrer">Syony / Wikimedia Commons</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a></span>
+                  </figcaption>
+                </figure>
+              </template>
+            </li>
+            <li data-page-item data-entry-id="landmannalaugar">
+              <template>
+                <figure data-photo-detail="landmannalaugar" data-thumbnail="images/photography/thumbs/landmannalaugar.jpg">
+                  <img src="images/landmannalaugar-desert.jpg" width="3840" height="2160" alt="A wide expanse of dark volcanic ground and distant mountains under a cloudy sky in Landmannalaugar, Iceland">
+                  <figcaption>
+                    <strong>Landmannalaugar, Iceland</strong>
+                    <time datetime="2020-08-12">August 12, 2020</time>
+                    <span class="photo-credit">Photo by <a href="https://commons.wikimedia.org/wiki/File:Landmannalaugar_desert.jpg" target="_blank" rel="noopener noreferrer">Syony / Wikimedia Commons</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a></span>
+                  </figcaption>
+                </figure>
+              </template>
+            </li>
           </ul>
-            <nav class="pagination" data-pagination="photography" aria-label="Photography pagination" hidden>
-              <button type="button" data-page-step="-1" aria-controls="photography-list" aria-label="Previous page" title="Previous page" disabled>‹</button>
-              <span class="page-status" role="status" aria-live="polite" aria-atomic="true"></span>
-              <button type="button" data-page-step="1" aria-controls="photography-list" aria-label="Next page" title="Next page" disabled>›</button>
-            </nav>
-          </div>
-          <div class="reader-detail photo-detail">
-            <figure id="photography-detail-ljotipollur" data-photo-detail="ljotipollur"><img src="images/ljotipollur-crater-lake.jpg" width="3840" height="2160" alt="The blue water of Ljótipollur crater lake below a green volcanic hillside in Iceland" loading="lazy" decoding="async"><figcaption><strong>Ljótipollur, Iceland</strong>August 12, 2020 · Photo by <a href="https://commons.wikimedia.org/wiki/File:Lj%C3%B3tipollur_crater_lake.jpg" target="_blank" rel="noopener noreferrer">Syony / Wikimedia Commons</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a></figcaption></figure>
-            <figure id="photography-detail-landmannalaugar" data-photo-detail="landmannalaugar" hidden><img src="images/landmannalaugar-desert.jpg" width="3840" height="2160" alt="A wide expanse of dark volcanic ground and distant mountains under a cloudy sky in Landmannalaugar, Iceland" loading="lazy" decoding="async"><figcaption><strong>Landmannalaugar, Iceland</strong>August 12, 2020 · Photo by <a href="https://commons.wikimedia.org/wiki/File:Landmannalaugar_desert.jpg" target="_blank" rel="noopener noreferrer">Syony / Wikimedia Commons</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a></figcaption></figure>
-          </div>
+          <nav class="pagination" data-pagination="photography" aria-label="Photography pagination" hidden>
+            <button type="button" data-page-step="-1" aria-controls="photography-list" aria-label="Previous page" disabled>‹</button>
+            <span class="page-status" role="status" aria-live="polite" aria-atomic="true"></span>
+            <button type="button" data-page-step="1" aria-controls="photography-list" aria-label="Next page" disabled>›</button>
+          </nav>
+        </div>
+        <div id="photo-viewer" role="region" aria-label="Photograph viewer" tabindex="-1" hidden>
+          <nav class="photo-toolbar" aria-label="Photograph navigation">
+            <a id="photo-back" href="#photography"><span aria-hidden="true">‹</span> Photography</a>
+            <div class="photo-switcher">
+              <button type="button" data-photo-step="-1" aria-label="Previous photograph">‹</button>
+              <span class="photo-position" role="status" aria-live="polite" aria-atomic="true"></span>
+              <button type="button" data-photo-step="1" aria-label="Next photograph">›</button>
+            </div>
+          </nav>
+          <div id="photo-stage"></div>
         </div>
       </section>
       <section id="panel-contact" role="tabpanel" aria-labelledby="tab-contact" tabindex="0" hidden>
@@ -417,7 +446,12 @@
       </section>
     </main>
   </div>
+  <script src="photography.js?v=1"></script>
   <script>
+    const photography = createPhotoGallery(document.getElementById('panel-photography'), (hash, replace, state) => {
+      history[replace ? 'replaceState' : 'pushState'](state, '', hash);
+      restoreSection();
+    });
     for (const article of document.querySelectorAll('[data-reader="writing"] article')) {
       const body = document.createElement('div');
       body.setAttribute('data-article-body', '');
@@ -616,14 +650,10 @@
         item.hidden = position === undefined || Math.floor(position / listing.pageSize) + 1 !== listing.page;
         if (position !== undefined) item.style.gridRow = String(position % listing.pageSize + 1);
         const selected = index === listing.selected;
-        if (name === 'writing') {
-          const params = new URLSearchParams();
-          if (activeFolder) params.set('folder', activeFolder);
-          params.set('item', item.dataset.entryId);
-          listing.buttons[index].href = '#writing?' + params;
-        } else {
-          listing.buttons[index].setAttribute('aria-pressed', String(selected));
-        }
+        const params = new URLSearchParams();
+        if (activeFolder) params.set('folder', activeFolder);
+        params.set('item', item.dataset.entryId);
+        listing.buttons[index].href = '#writing?' + params;
         listing.details[index].hidden = !selected;
       });
       if (name === 'writing') showWritingFolder(activeFolder);
@@ -633,13 +663,13 @@
       listing.controls.querySelector('.page-status').textContent = 'Page ' + listing.page + ' of ' + listing.total;
     }
     function routeFor(name) {
+      if (name === 'photography') return photography.route;
       const listing = listings.get(name);
       const params = new URLSearchParams();
       if (listing) {
         if (listing.folder) params.set('folder', listing.folder);
         if (listing.page > 1) params.set('page', listing.page);
-        const showItem = name === 'writing' ? document.body.classList.contains('reading') :
-          listing.explicitSelection || (name !== 'projects' && listing.selected !== (listing.page - 1) * listing.pageSize);
+        const showItem = name === 'writing' ? document.body.classList.contains('reading') : listing.explicitSelection;
         if (showItem && listing.items[listing.selected]) params.set('item', listing.items[listing.selected].dataset.entryId);
       }
       const query = params.toString();
@@ -659,6 +689,7 @@
         document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
       });
       const previousBody = document.querySelector('body.reading article:not([hidden]) [data-article-body]');
+      if (section === 'photography') photography.show(page ?? photography.page, entryId);
       if (listings.has(section)) renderPage(section, page ?? listings.get(section).page, entryId, folder);
       const reading = section === 'writing' && !!entryId && listings.get('writing').items.some(item => item.dataset.entryId === entryId);
       document.body.classList.toggle('reading', reading);
@@ -667,6 +698,7 @@
       document.title = reading
         ? listings.get('writing').details[listings.get('writing').selected].querySelector('h3').textContent + ' — Xiao Long, Feng'
         : 'Xiao Long, Feng — Personal Homepage';
+      if (section === 'photography' && photography.title) document.title = photography.title + ' — Xiao Long, Feng';
       if (reading) {
         const body = listings.get('writing').details[listings.get('writing').selected].querySelector('[data-article-body]');
         if (body !== previousBody) {
@@ -723,15 +755,10 @@
       renderPage(name, 1);
       listing.buttons.forEach((button, index) => {
         button.addEventListener('click', event => {
-          if (name === 'writing') {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            showSection(name, { entryId: listing.items[index].dataset.entryId });
-            history.pushState({ fromWritingList: true }, '', routeFor(name));
-            return;
-          }
-          renderPage(name, Math.floor(index / listing.pageSize) + 1, listing.items[index].dataset.entryId);
-          updateRoute(name);
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          showSection(name, { entryId: listing.items[index].dataset.entryId });
+          history.pushState({ fromWritingList: true }, '', routeFor(name));
         });
       });
       listing.controls.querySelectorAll('[data-page-step]').forEach(button => {
@@ -798,7 +825,7 @@
       if (target && document.body.classList.contains('reading') &&
           target.closest('article') === listings.get('writing').details[listings.get('writing').selected]) {
         jumpToArticleHeading(target);
-      } else if (listings.has(name)) {
+      } else if (name === 'photography' || listings.has(name)) {
         updateRoute(name, true);
       }
       if (name === 'projects') {

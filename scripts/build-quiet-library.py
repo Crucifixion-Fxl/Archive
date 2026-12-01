@@ -56,8 +56,8 @@ def children(node):
     return escape(node.text or "") + "".join(render(child) + escape(child.tail or "") for child in node)
 
 
-def image_src(image):
-    path = PurePosixPath(image.attrib["src"])
+def image_src(image, attribute="src"):
+    path = PurePosixPath(image.attrib[attribute])
     if path.parts[:1] != ("images",) or ".." in path.parts or not (DIST / path).is_file():
         raise ValueError("Missing public site image: " + str(path))
     return ".assets/" + str(path.relative_to("images"))
@@ -172,17 +172,26 @@ def build(html):
     # Quiet opens a folder's namesake document when the visitor selects that folder.
     add("Projects", "Projects", "\n".join(index), "#projects")
 
-    photography = panel("photography")
-    for fig in photography.iter("figure"):
-        caption = fig.find("figcaption")
-        title = plain(caption.find("strong"))
-        links = " · ".join(render(a) for a in caption.findall("a"))
-        credit = "<p>" + escape((caption.find("strong").tail or "").strip()) + " " + links + "</p>"
-        photo = fig.find("img")
-        visual = f'<img src="{escape(image_src(photo))}" width="690" align="center"/>'
-        body = visual + "<p>" + escape(photo.get("alt", "")) + "</p>" + credit
-        body += "\n" + render(photography.find("p[@class='sample-note']"))
-        add("Photography", title, body, "#photography?item=" + quote(fig.attrib["data-photo-detail"]))
+    previews = set()
+    photos = panel("photography").find(".//ul[@id='photography-list']")
+    for item in photos.findall("li"):
+        slug = item.attrib["data-entry-id"]
+        figure = item.find(".//figure[@data-photo-detail]")
+        if figure is None or figure.get("data-photo-detail") != slug:
+            raise ValueError(f"Missing photograph for {slug}")
+        caption = figure.find("figcaption")
+        title = caption.find("strong")
+        photo = figure.find("img")
+        # Quiet uses a note's first image for its folder card as well as the note itself.
+        preview = image_src(figure, "data-thumbnail") if figure.get("data-thumbnail") else image_src(photo)
+        previews.add(preview)
+        original = WEB_ARCHIVE + quote(photo.attrib["src"])
+        metadata = " · ".join(render(part) for part in caption if part is not title)
+        body = f'<img src="{escape(preview)}" width="690" align="center"/>'
+        if metadata:
+            body += f"\n<p>{metadata}</p>"
+        body += f'\n<p><a href="{escape(original)}">Open original</a></p>'
+        add("Photography", plain(title), body, "#photography?item=" + quote(slug))
 
     contact = panel("contact")
     body = render(contact.find("p"))
@@ -190,7 +199,7 @@ def build(html):
         body += f"<h2>{escape(plain(group.find('dt')))}</h2>{render_as_paragraph(group.find('dd'))}"
     add("Contact", "Contact", body, "#contact")
 
-    pictures = sorted({image_src(image) for image in tree.findall(".//main//img")})
+    pictures = sorted(previews | {image_src(image) for image in tree.findall(".//main//img")})
     entries = dict(documents)
     entries[".web/routes.json"] = json.dumps(routes, ensure_ascii=False).encode()
     entries[".web/lazy"] = "\n".join(pictures).encode()
