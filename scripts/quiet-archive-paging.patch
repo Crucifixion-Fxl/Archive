@@ -1,0 +1,223 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -105,6 +105,8 @@
+ mod web;
+ #[cfg(target_family = "wasm")]
+ mod web_reader;
++#[cfg(target_family = "wasm")]
++mod web_paging;
+
+ use fdl_core::{docxml, lang, markdown, model, palette, paste, store, time, whiteboard};
+
+--- a/src/web_reader.rs
++++ b/src/web_reader.rs
+@@ -10,6 +10,10 @@
+         fdl_core::vfs::read(file).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
+     };
+     static LAST: RefCell<(u64, String)> = RefCell::new((0, String::new()));
++}
++
++pub fn section_document(relative: &str) -> bool {
++    ROUTES.with(|routes| routes.get(relative).is_some_and(|route| !route.starts_with("#writing?item=")))
+ }
+
+ pub fn sync_link(workspace: &Workspace) {
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -1066,6 +1066,8 @@
+         let pinned = meta.as_ref().is_some_and(|m| !m.catalogue_closed);
+         let editor = cx.new(|cx| {
+             let mut e = Editor::new(doc, modified, width, window, cx);
++            #[cfg(target_family = "wasm")]
++            if let Some(m) = &meta { e.archive_paged = crate::web_reader::section_document(&m.rel); }
+             e.cat_pinned = pinned;
+             e.markdown = meta.as_ref().is_some_and(|m| m.markdown);
+             e.board_file = meta.as_ref().is_some_and(|m| m.kind == crate::store::DocKind::Board);
+--- a/src/editor/view.rs
++++ b/src/editor/view.rs
+@@ -156,6 +156,7 @@
+     /// (plus the title header and the click area below), so only what is on
+     /// screen is laid out and painted.
+     pub list: ListState,
++    pub archive_paged: bool,
+     pub(super) items: Vec<super::render::Item>,
+     /// Per-item change keys of the last frame, diffed to re-measure only the
+     /// items that changed.
+@@ -460,6 +461,7 @@
+             cache: Default::default(),
+             block_bounds: Default::default(),
+             list: ListState::new(0, ListAlignment::Top, px(super::scrollbar::OVERDRAW)),
++            archive_paged: false,
+             items: vec![],
+             item_keys: vec![],
+             items_key: None,
+--- a/src/editor/render.rs
++++ b/src/editor/render.rs
+@@ -1423,6 +1423,7 @@
+     /// so the last line can come up to the middle too. Read before the list
+     /// draws (its state is borrowed while it does) and kept in `below_h`.
+     fn below_height(&self) -> f32 {
++        if self.archive_paged { return 48.; }
+         let half = f32::from(self.list.viewport_bounds().size.height) * TYPEWRITER_LINE;
+         if crate::settings::typewriter() && !self.read_only { 200f32.max((half / 8.).ceil() * 8.) } else { 200. }
+     }
+@@ -1826,6 +1827,11 @@
+                     ed.end_drag(Some(ev.position), cx)
+                 }),
+             );
++        let page_controls = self.page_scrollbar().into_any_element();
++        #[cfg(target_family = "wasm")]
++        let page_controls = if self.archive_paged {
++            crate::web_paging::Surface::Document(self.list.clone()).controls()
++        } else { page_controls };
+         self.register_actions(root, cx)
+             .child(
+                 div()
+@@ -1841,7 +1847,7 @@
+                     .on_drop(cx.listener(Self::drop_files))
+                     .child(list(self.list.clone(), cx.processor(Self::render_item)).size_full()),
+             )
+-            .child(self.page_scrollbar())
++            .child(page_controls)
+             .children(file_line)
+             .children(catalogue)
+             .children(overlays)
+--- a/src/folder_page.rs
++++ b/src/folder_page.rs
+@@ -998,10 +998,15 @@
+                 div().px(px(24.)).child(ws.card_motion(&e.id, row.into_any_element())).into_any_element()
+             }).collect::<Vec<_>>()
+         })).flex_1().min_h_0().pb(px(24.)).track_scroll(list_scroll).into_any_element() };
++        let scroll = list_scroll.0.borrow().base_handle.clone();
++        #[cfg(not(target_family = "wasm"))]
++        let controls = self.folder_page.list_scrollbar.render(&scroll).into_any_element();
++        #[cfg(target_family = "wasm")]
++        let controls = crate::web_paging::Surface::Folder(scroll).controls();
+         div().flex_1().min_h_0().flex().flex_col().child(header.mx(px(24.)))
+             .child(div().relative().flex_1().min_h_0().flex().flex_col()
+                 .on_mouse_move(cx.listener(|w, ev: &MouseMoveEvent, _, cx| w.track_card_press(ev, cx)))
+-                .child(rows).child(self.folder_page.list_scrollbar.render(&list_scroll.0.borrow().base_handle))).into_any_element()
++                .child(rows).child(controls)).into_any_element()
+     }
+
+     pub(crate) fn render_page_grid(&self, entries: &Rc<Vec<Entry>>, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+@@ -1050,9 +1055,13 @@
+         // view's header where it starts; rows scroll right up to the header.
+         .flex_1().min_h_0().pt(px(16.)).pb(px(32.)).track_scroll(grid_scroll);
+         let scroll = grid_scroll.0.borrow().base_handle.clone();
++        #[cfg(not(target_family = "wasm"))]
++        let controls = self.folder_page.grid_scrollbar.render(&scroll).into_any_element();
++        #[cfg(target_family = "wasm")]
++        let controls = crate::web_paging::Surface::Folder(scroll).controls();
+         div().relative().flex_1().min_h_0().flex().flex_col()
+             .on_mouse_move(cx.listener(|w, ev: &MouseMoveEvent, _, cx| w.track_card_press(ev, cx)))
+-            .child(grid).child(self.folder_page.grid_scrollbar.render(&scroll)).into_any_element()
++            .child(grid).child(controls).into_any_element()
+     }
+
+     /// A document's first page in miniature: a card's face, and the papers
+--- a/src/sidebar.rs
++++ b/src/sidebar.rs
+@@ -147,7 +147,7 @@
+         // 置顶 and 我的文档's heading stand still above the list, as 我的文档's own header (the
+         // maintainer, 2026-11-25): the rows scroll under it, and so does the scrollbar's track.
+         let mut fixed = div().flex_none().flex().flex_col().px(px(SB_X));
+-        let mut list = div().flex().flex_col().px(px(SB_X)).pb(px(8.));
++        let mut list = div().flex().flex_col().px(px(SB_X)).pb(px(if cfg!(target_family = "wasm") { 44. } else { 8. }));
+         // Pinned docs are shortcuts: they stay in 我的文档 too.
+         // 置顶 has an order of its own, dragged by hand (`fdl_core::pins`, `pin_drag`), whatever
+         // the lists below are sorted by. Only the pinned are sorted: copying and sorting every
+@@ -215,6 +215,14 @@
+                 )
+             });
+
++        let rows = div().id("doc-list").flex_1().min_h_0().overflow_y_scroll().track_scroll(&self.list_scroll).child(list);
++        #[cfg(not(target_family = "wasm"))]
++        let rows = self.sidebar_drop_zone(rows.child(crate::design::scroll::bar("doc-list", &self.list_scroll, 0.)), cx);
++        #[cfg(target_family = "wasm")]
++        let rows = div().id("archive-tree-pages").relative().flex_1().min_h_0().flex().flex_col()
++            .child(self.sidebar_drop_zone(rows, cx))
++            .child(crate::web_paging::Surface::Folder(self.list_scroll.clone()).controls());
++
+         div()
+             .w(px(self.sidebar_w(window)))
+             .flex_none()
+@@ -224,7 +232,7 @@
+             .child(header)
+             .child(nav)
+             .child(fixed)
+-            .child(self.sidebar_drop_zone(div().id("doc-list").flex_1().min_h_0().overflow_y_scroll().track_scroll(&self.list_scroll).child(list).child(crate::design::scroll::bar("doc-list", &self.list_scroll, 0.)), cx))
++            .child(rows)
+             .children(crate::changelog::card(cx.listener(|_, _, _, cx| cx.notify())))
+             .child(footer)
+             .into_any_element()
+--- /dev/null
++++ b/src/web_paging.rs
+@@ -0,0 +1,67 @@
++//! Page through published notebook sections without moving the frame or sidebar.
++use crate::design::{Button, ButtonSize, color};
++use gpui::*;
++
++#[derive(Clone)]
++pub enum Surface {
++    Document(ListState),
++    Folder(ScrollHandle),
++}
++
++impl Surface {
++    /// Current top, maximum top and visible height, all in logical pixels.
++    fn metrics(&self) -> (Pixels, Pixels, Pixels) {
++        match self {
++            Self::Document(list) => {
++                let (top, content, view) = list.estimated_scroll_metrics();
++                (top, (content - view).max(px(0.)), view)
++            }
++            Self::Folder(scroll) => (-scroll.offset().y, scroll.max_offset().y, scroll.bounds().size.height),
++        }
++    }
++
++    fn directions(&self) -> (bool, bool) {
++        let (top, end, view) = self.metrics();
++        (view > px(0.) && top > px(1.), view > px(0.) && end - top > px(1.))
++    }
++
++    fn turn(&self, direction: f32) {
++        let (top, end, view) = self.metrics();
++        // Keep two lines of overlap, including anything near the controls.
++        let next = (top + (view - px(64.)).max(px(1.)) * direction).clamp(px(0.), end);
++        match self {
++            Self::Document(list) => list.scroll_to_estimated_offset(next),
++            Self::Folder(scroll) => scroll.set_offset(point(scroll.offset().x, -next)),
++        }
++    }
++
++    pub fn controls(self) -> AnyElement {
++        let (previous, next) = self.directions();
++        let watch = self.clone();
++        let wheel = canvas(move |bounds, window, _| {
++            // Reconcile controls after the list has measured its rows, including lazy images.
++            if watch.directions() != (previous, next) { window.request_animation_frame(); }
++            window.insert_hitbox(bounds, HitboxBehavior::Normal)
++        }, |_, hitbox, window, _| {
++            window.on_mouse_event(move |_: &ScrollEvent, phase, window, cx| {
++                if phase == DispatchPhase::Bubble && hitbox.should_handle_scroll(window) { cx.stop_propagation(); }
++            });
++        }).absolute().inset_0();
++        let mut chrome = div().absolute().inset_0().child(wheel);
++        if previous || next {
++            let button = |key: &'static str, label: &'static str, available: bool, direction| {
++                let surface = self.clone();
++                Button::ghost(key).label(label).sized(ButtonSize::Tool).disabled(!available)
++                    .on_click(move |_, window, _| {
++                        if available { surface.turn(direction); window.refresh(); }
++                    })
++            };
++            let pager = div().occlude().flex().rounded(px(8.)).bg(color::background()).border_1().border_color(color::border())
++                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
++                .child(button("archive-previous", "Previous", previous, -1.))
++                .child(button("archive-next", "Next", next, 1.));
++            chrome = chrome.child(div().absolute().bottom(px(8.)).w_full().flex().justify_center().child(pager));
++        }
++        chrome.into_any_element()
++    }
++}

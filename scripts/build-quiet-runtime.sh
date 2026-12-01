@@ -29,6 +29,7 @@ git apply "$scripts/quiet-archive.patch"
 git apply "$scripts/quiet-folders.patch"
 git apply "$scripts/quiet-reader-link.patch"
 git apply "$scripts/quiet-theme-toggle.patch"
+git apply "$scripts/quiet-archive-paging.patch"
 wb=${WASM_BINDGEN:-wasm-bindgen}
 test "$("$wb" --version)" = "wasm-bindgen 0.2.129"
 # Rust panics and file!() retain source locations in a stripped web build.

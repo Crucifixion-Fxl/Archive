@@ -34,7 +34,7 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=3">
+  <link rel="stylesheet" href="reader.css?v=4">
   <script defer src="highlights.js"></script>
 </head>
 <body id="top">
@@ -316,9 +316,11 @@
                   <p class="project-summary">A little island at the top of my Mac keeps track of what I’m listening to, what I’ve copied, and which coding agents are still working. Lyrics, reminders, and clipboard history each get their own view.</p>
                   <div class="project-links"><a href="https://github.com/Crucifixion-Fxl/Pulse/releases/latest" target="_blank" rel="noopener noreferrer">Mac releases</a></div>
                 </div>
-                <figure class="project-preview">
-                  <img src="images/projects/pulse-overview.jpg" width="1200" height="700" alt="Four Pulse panels showing a reminder, coding sessions, clipboard history, and music lyrics.">
-                </figure>
+                <a class="project-image-link" href="images/projects/pulse-overview.jpg" target="_blank" rel="noopener noreferrer" aria-label="Open the full Pulse screenshot">
+                  <figure class="project-preview">
+                    <img src="images/projects/pulse-overview.jpg" width="1200" height="700" alt="Four Pulse panels showing a reminder, coding sessions, clipboard history, and music lyrics.">
+                  </figure>
+                </a>
               </article>
             </li>
             <li data-page-item data-entry-id="esp32-llm-001">
@@ -419,6 +421,10 @@
     for (const article of document.querySelectorAll('[data-reader="writing"] article')) {
       const body = document.createElement('div');
       body.setAttribute('data-article-body', '');
+      body.setAttribute('role', 'region');
+      body.setAttribute('aria-labelledby', article.getAttribute('aria-labelledby'));
+      body.tabIndex = 0;
+      article.removeAttribute('tabindex');
       body.append(...Array.from(article.childNodes));
       article.append(body);
       const headings = body.querySelectorAll('h4[id], h5[id], h6[id]');
@@ -426,7 +432,11 @@
 
       const contents = document.createElement('details');
       contents.className = 'reader-contents';
-      contents.open = window.matchMedia('(min-width:900px)').matches;
+      contents.open = true;
+      const picker = document.createElement('select');
+      picker.className = 'toc-picker';
+      picker.setAttribute('aria-label', 'Article contents');
+      picker.add(new Option('Contents', ''));
       const summary = document.createElement('summary');
       summary.textContent = 'Contents';
       const nav = document.createElement('nav');
@@ -437,9 +447,23 @@
         link.className = 'toc-' + heading.localName;
         link.textContent = heading.textContent;
         nav.append(link);
+        const indent = ' '.repeat(Number(heading.localName.slice(1)) - 4);
+        picker.add(new Option(indent + heading.textContent, heading.id));
       }
+      picker.addEventListener('change', () => {
+        if (picker.value) jumpToArticleHeading(document.getElementById(picker.value), true);
+        picker.selectedIndex = 0;
+      });
       contents.append(summary, nav);
-      article.append(contents);
+      article.append(contents, picker);
+      const fitOutline = new ResizeObserver(() => {
+        if (article.clientHeight) {
+          article.classList.toggle('condensed-outline',
+            contents.offsetHeight > article.clientHeight);
+        }
+      });
+      fitOutline.observe(article);
+      fitOutline.observe(contents);
     }
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
     const listings = new Map(Array.from(document.querySelectorAll('[data-paginated-list]'), list => {
@@ -457,13 +481,49 @@
           list.parentElement.append(page);
           projectPages.push(page);
         }
-        items.forEach(item => { item.hidden = false; });
+        items.forEach(item => {
+          item.hidden = false;
+          const title = item.querySelector('h3').textContent;
+          const toggle = document.createElement('button');
+          toggle.type = 'button';
+          toggle.className = 'project-details-toggle';
+          toggle.setAttribute('aria-label', 'Details for ' + title);
+          toggle.textContent = 'Details';
+          item.querySelector('article').append(toggle);
+        });
       }
       const buttons = Array.from(list.querySelectorAll('.entry-button'));
       const details = buttons.map(button => document.getElementById(button.getAttribute('aria-controls')));
       const controls = document.querySelector('[data-pagination="' + name + '"]');
       return [name, { items, buttons, details, pageSize, projectPages, page:1, selected:0, folder:null, selectedByPage:new Map(), controls }];
     }));
+    const projectSpace = document.getElementById('project-pages');
+    const projects = listings.get('projects');
+    // Measure the full cards against the actual space left between the heading and pager.
+    new ResizeObserver(() => {
+      if (!projectSpace.clientHeight) return;
+      projectSpace.classList.remove('compact-projects');
+      const needsIndex = projects.projectPages.some(page => page.offsetHeight > projectSpace.clientHeight);
+      projectSpace.classList.toggle('compact-projects', needsIndex);
+    }).observe(projectSpace);
+
+    projectSpace.addEventListener('click', event => {
+      const button = event.target.closest('.project-details-toggle');
+      if (!button) return;
+      const item = button.closest('li');
+      if (item.classList.contains('linked-project')) {
+        if (history.state?.fromProjectList) {
+          history.back();
+        } else {
+          renderPage('projects', projects.page);
+          updateRoute('projects', true);
+        }
+      } else {
+        renderPage('projects', projects.page, item.dataset.entryId);
+        history.pushState({ fromProjectList:true }, '', routeFor('projects'));
+      }
+      button.focus({ preventScroll:true });
+    });
     const folderNav = document.getElementById('writing-folders');
     const folders = new Map([
       ['website-notes', { name:'Website notes', hue:205 }],
@@ -543,7 +603,12 @@
       listing.projectPages.forEach((group, index) => { group.hidden = index + 1 !== listing.page; });
       listing.items.forEach((item, index) => {
         if (name === 'projects') {
-          item.classList.toggle('linked-project', listing.explicitSelection && index === listing.selected);
+          const selected = listing.explicitSelection && index === listing.selected;
+          item.classList.toggle('linked-project', selected);
+          const toggle = item.querySelector('.project-details-toggle');
+          toggle.setAttribute('aria-expanded', String(selected));
+          toggle.setAttribute('aria-label', selected ? 'Back to projects' : 'Details for ' + item.querySelector('h3').textContent);
+          toggle.textContent = selected ? 'Back' : 'Details';
           return;
         }
         const position = positions.get(index);
@@ -593,6 +658,7 @@
         tab.tabIndex = selected ? 0 : -1;
         document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
       });
+      const previousBody = document.querySelector('body.reading article:not([hidden]) [data-article-body]');
       if (listings.has(section)) renderPage(section, page ?? listings.get(section).page, entryId, folder);
       const reading = section === 'writing' && !!entryId && listings.get('writing').items.some(item => item.dataset.entryId === entryId);
       document.body.classList.toggle('reading', reading);
@@ -601,6 +667,13 @@
       document.title = reading
         ? listings.get('writing').details[listings.get('writing').selected].querySelector('h3').textContent + ' — Xiao Long, Feng'
         : 'Xiao Long, Feng — Personal Homepage';
+      if (reading) {
+        const body = listings.get('writing').details[listings.get('writing').selected].querySelector('[data-article-body]');
+        if (body !== previousBody) {
+          body.scrollTop = 0;
+          body.focus({ preventScroll:true });
+        }
+      }
       window.dispatchEvent(new Event('articlechange'));
       if (updateUrl) updateRoute(section);
       if (focusTab) active.focus();
@@ -611,6 +684,15 @@
       const open = menuToggle.getAttribute('aria-expanded') === 'true';
       menuToggle.setAttribute('aria-expanded', String(!open));
       if (!open) tabs.find(tab => tab.getAttribute('aria-selected') === 'true').focus();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Tab') document.documentElement.classList.add('keyboard-navigation');
+    });
+    document.addEventListener('pointerdown', event => {
+      document.documentElement.classList.remove('keyboard-navigation');
+      if (!event.target.closest('.site-sidebar') && menuToggle.getAttribute('aria-expanded') === 'true') {
+        menuToggle.setAttribute('aria-expanded', 'false');
+      }
     });
     document.querySelector('.site-sidebar').addEventListener('keydown', event => {
       if (event.key === 'Escape' && compactLayout.matches) {
@@ -625,7 +707,6 @@
           menuToggle.setAttribute('aria-expanded', 'false');
           document.getElementById(tab.getAttribute('aria-controls')).focus({ preventScroll: true });
         }
-        window.scrollTo(0, 0);
       });
       tab.addEventListener('keydown', event => {
         let next;
@@ -636,7 +717,6 @@
         if (next === undefined) return;
         event.preventDefault();
         showSection(tabs[next].dataset.section, { updateUrl: true, focusTab: true });
-        window.scrollTo(0, 0);
       });
     });
     listings.forEach((listing, name) => {
@@ -648,8 +728,6 @@
             event.preventDefault();
             showSection(name, { entryId: listing.items[index].dataset.entryId });
             history.pushState({ fromWritingList: true }, '', routeFor(name));
-            window.scrollTo(0, 0);
-            listing.details[index].focus({ preventScroll:true });
             return;
           }
           renderPage(name, Math.floor(index / listing.pageSize) + 1, listing.items[index].dataset.entryId);
@@ -660,11 +738,6 @@
         button.addEventListener('click', () => {
           renderPage(name, listing.page + Number(button.dataset.pageStep));
           updateRoute(name);
-          const firstProject = listing.projectPages[listing.page - 1]?.querySelector('h3 a');
-          if (firstProject && firstProject.getBoundingClientRect().bottom < 0) {
-            firstProject.focus({ preventScroll:true });
-            document.getElementById('panel-projects').scrollIntoView({ block:'start' });
-          }
         });
       });
     });
@@ -673,7 +746,6 @@
       const selectedButton = list.buttons[list.selected];
       showSection('writing', { page:list.page });
       selectedButton.focus({ preventScroll:true });
-      window.scrollTo(0, 0);
     }
     document.getElementById('back-to-writing').addEventListener('click', () => {
       if (history.state?.fromWritingList) {
@@ -683,16 +755,23 @@
         updateRoute('writing', true);
       }
     });
+    function jumpToArticleHeading(target, updateUrl = false) {
+      const body = target?.closest('[data-article-body]');
+      if (!body) return;
+      if (updateUrl) {
+        const route = routeFor('writing') + '&heading=' + encodeURIComponent(target.id);
+        history.replaceState(history.state, '', route);
+      }
+      body.focus({ preventScroll:true });
+      body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top - 12;
+    }
     document.querySelector('[data-reader="writing"]').addEventListener('click', event => {
       const link = event.target.closest('a[href^="#"]');
       if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const target = document.getElementById(link.hash.slice(1));
       if (!target || !link.closest('article').contains(target)) return;
       event.preventDefault();
-      const writing = listings.get('writing');
-      const route = writing.folder ? routeFor('writing') + '&heading=' + encodeURIComponent(target.id) : link.hash;
-      history.replaceState(history.state, '', route);
-      target.scrollIntoView();
+      jumpToArticleHeading(target, true);
     });
     function restoreSection() {
       const writing = listings.get('writing');
@@ -707,7 +786,7 @@
         const index = writing.details.indexOf(article);
         if (index >= 0) {
           showSection('writing', { entryId: writing.items[index].dataset.entryId, folder:null });
-          heading.scrollIntoView();
+          jumpToArticleHeading(heading);
           return;
         }
       }
@@ -718,16 +797,13 @@
       const target = document.getElementById(params.get('heading') || '');
       if (target && document.body.classList.contains('reading') &&
           target.closest('article') === listings.get('writing').details[listings.get('writing').selected]) {
-        target.scrollIntoView();
+        jumpToArticleHeading(target);
       } else if (listings.has(name)) {
         updateRoute(name, true);
       }
       if (name === 'projects') {
         const card = document.querySelector('#project-pages .linked-project article');
-        if (card) {
-          card.focus({ preventScroll:true });
-          card.scrollIntoView({ block:'nearest' });
-        }
+        card?.focus({ preventScroll:true });
       }
       if (name === 'writing' && previousArticle !== null && !document.body.classList.contains('reading')) {
         writing.buttons[previousArticle].focus({ preventScroll:true });
