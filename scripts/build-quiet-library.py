@@ -136,17 +136,41 @@ def build(html):
 
     topics = {item.get("data-entry-id"): item.get("data-folder")
               for item in tree.findall(".//ul[@id='writing-list']/li")}
-    for section in ("writing", "projects"):
-        for article in panel(section).iter("article"):
-            title = article.find("h3")
-            folder = "Projects"
-            slug = article.attrib["id"][len(section + "-detail-"):]
-            if section == "writing":
-                topic = topics[slug].replace("-", " ").capitalize()
-                folder = "Writing/" + topic
-                routes[folder] = "#writing?folder=" + quote(topics[slug])
-            body = "\n".join(render(child) for child in article if child is not title)
-            add(folder, plain(title), body, "#" + section + "?item=" + quote(slug))
+    for article in panel("writing").iter("article"):
+        title = article.find("h3")
+        slug = article.attrib["id"][len("writing-detail-"):]
+        topic = topics[slug].replace("-", " ").capitalize()
+        folder = "Writing/" + topic
+        routes[folder] = "#writing?folder=" + quote(topics[slug])
+        body = "\n".join(render(child) for child in article if child is not title)
+        add(folder, plain(title), body, "#writing?item=" + quote(slug))
+
+    projects = panel("projects")
+    index = [render(projects.find(".//p[@class='projects-intro']"))]
+    project_list = projects.find(".//ul[@id='projects-list']")
+    page_size = max(1, int(project_list.get("data-page-size", "5")))
+    items = project_list.findall("li")
+    for position, item in enumerate(items):
+        article = item.find("article")
+        title_link = article.find(".//h3/a")
+        summary = render(article.find(".//p[@class='project-summary']"))
+        stack = article.find(".//p[@class='project-meta']")
+        description = summary + "\n<p><i>" + escape(plain(stack)) + "</i></p>"
+        links = article.find(".//div[@class='project-links']")
+        extra_links = render(links) if links is not None else ""
+        if position < page_size:
+            index.append("<h2>" + render(title_link) + "</h2>\n" + description + extra_links)
+        source = escape(title_link.attrib["href"])
+        body = description + f'\n<p><a href="{source}">View repository on GitHub</a></p>' + extra_links
+        preview = article.find(".//figure[@class='project-preview']")
+        if preview is not None:
+            body += "\n" + figure_image(preview)
+        add("Projects", plain(title_link), body, "#projects?item=" + quote(item.attrib["data-entry-id"]))
+    if len(items) > page_size:
+        index.append(f'<p><a href="{WEB_ARCHIVE}#projects?page=2">More projects</a></p>')
+    index.append("<p>" + render(projects.find(".//a[@class='projects-profile']")) + "</p>")
+    # Quiet opens a folder's namesake document when the visitor selects that folder.
+    add("Projects", "Projects", "\n".join(index), "#projects")
 
     photography = panel("photography")
     for fig in photography.iter("figure"):

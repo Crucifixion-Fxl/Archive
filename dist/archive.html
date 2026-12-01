@@ -34,7 +34,7 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=2">
+  <link rel="stylesheet" href="reader.css?v=3">
   <script defer src="highlights.js"></script>
 </head>
 <body id="top">
@@ -300,90 +300,93 @@
           </div>
         </div>
       </section>
-      <section id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" tabindex="0" hidden>
-        <h2 class="section-title">Projects</h2>
-        <div class="reader-layout">
-          <div class="reader-sidebar">
-            <ul id="projects-list" class="entry-list" data-paginated-list="projects" data-page-size="5" aria-label="Projects entries">
-            <li data-page-item data-entry-id="personal-website">
-              <button type="button" class="entry-button" id="projects-entry-personal-website" aria-controls="projects-detail-personal-website" aria-pressed="true">
-                <span class="entry-title">Personal Website</span><span class="entry-meta">HTML · CSS · JavaScript</span>
-              </button>
+      <section id="panel-projects" class="project-portfolio" role="tabpanel" aria-labelledby="tab-projects" tabindex="0" hidden>
+        <header class="projects-heading">
+          <h2 class="section-title">Projects</h2>
+          <a class="projects-profile" href="https://github.com/Crucifixion-Fxl?tab=repositories" target="_blank" rel="noopener noreferrer">All repositories</a>
+        </header>
+        <p class="projects-intro">Mac menu bar apps, terminal shortcuts, and experiments with video and microcontrollers.</p>
+        <div id="project-pages">
+          <ul id="projects-list" class="entry-list" data-paginated-list="projects" data-page-size="5" aria-label="GitHub projects">
+            <li data-page-item data-entry-id="pulse">
+              <article data-project id="projects-detail-pulse" aria-labelledby="project-title-pulse" tabindex="-1">
+                <div class="project-copy">
+                  <p class="project-meta">SwiftUI · macOS</p>
+                  <h3 id="project-title-pulse"><a href="https://github.com/Crucifixion-Fxl/Pulse" target="_blank" rel="noopener noreferrer">Pulse</a></h3>
+                  <p class="project-summary">A little island at the top of my Mac keeps track of what I’m listening to, what I’ve copied, and which coding agents are still working. Lyrics, reminders, and clipboard history each get their own view.</p>
+                  <div class="project-links"><a href="https://github.com/Crucifixion-Fxl/Pulse/releases/latest" target="_blank" rel="noopener noreferrer">Mac releases</a></div>
+                </div>
+                <figure class="project-preview">
+                  <img src="images/projects/pulse-overview.jpg" width="1200" height="700" alt="Four Pulse panels showing a reminder, coding sessions, clipboard history, and music lyrics.">
+                </figure>
+              </article>
             </li>
-            <li data-page-item data-entry-id="photography-gallery">
-              <button type="button" class="entry-button" id="projects-entry-photography-gallery" aria-controls="projects-detail-photography-gallery" aria-pressed="false">
-                <span class="entry-title">Photography Gallery</span><span class="entry-meta">Part of this website · Photography</span>
-              </button>
+            <li data-page-item data-entry-id="esp32-llm-001">
+              <article data-project id="projects-detail-esp32-llm-001" aria-labelledby="project-title-esp32-llm-001" tabindex="-1">
+                <div class="project-copy">
+                  <p class="project-meta">Embedded computing · ESP32-S3</p>
+                  <h3 id="project-title-esp32-llm-001"><a href="https://github.com/Crucifixion-Fxl/ESP32-LLM-001" target="_blank" rel="noopener noreferrer">ESP32-LLM-001</a></h3>
+                  <p class="project-summary">Seven microcontrollers share the work of running Qwen2-0.5B. I adapted Low-Zi-Hong’s cluster, fixing the integer math kernel and tuning how the model weights are quantized.</p>
+                  <div class="project-links"><a href="https://github.com/Crucifixion-Fxl/ESP32-LLM-001/blob/main/docs/architecture.md" target="_blank" rel="noopener noreferrer">Cluster architecture</a> <a href="https://github.com/Low-Zi-Hong/ESP32s3-LLM-Cluster" target="_blank" rel="noopener noreferrer">Original cluster</a></div>
+                </div>
+              </article>
             </li>
-            <li data-page-item data-entry-id="astro">
-              <button type="button" class="entry-button" id="projects-entry-astro" aria-controls="projects-detail-astro" aria-pressed="false">
-                <span class="entry-title">Astro</span><span class="entry-meta">Open-source reference · Layout sample</span>
-              </button>
+            <li data-page-item data-entry-id="bubbleid-cpp">
+              <article data-project id="projects-detail-bubbleid-cpp" aria-labelledby="project-title-bubbleid-cpp" tabindex="-1">
+                <div class="project-copy">
+                  <p class="project-meta">Computer vision · C++</p>
+                  <h3 id="project-title-bubbleid-cpp"><a href="https://github.com/Crucifixion-Fxl/BubbleID-cpp" target="_blank" rel="noopener noreferrer">BubbleID-cpp</a></h3>
+                  <p class="project-summary">How long can you follow one bubble in a boiling liquid? My C++ port of BubbleID detects bubbles and keeps their identities across video frames so their sizes and counts can be measured.</p>
+                  <div class="project-links"><a href="https://github.com/cldunlap73/BubbleID" target="_blank" rel="noopener noreferrer">Original BubbleID</a></div>
+                </div>
+              </article>
             </li>
-            <li data-page-item data-entry-id="eleventy">
-              <button type="button" class="entry-button" id="projects-entry-eleventy" aria-controls="projects-detail-eleventy" aria-pressed="false">
-                <span class="entry-title">Eleventy</span><span class="entry-meta">Open-source reference · Layout sample</span>
-              </button>
+            <li data-page-item data-entry-id="codexcycle">
+              <article data-project id="projects-detail-codexcycle" aria-labelledby="project-title-codexcycle" tabindex="-1">
+                <div class="project-copy">
+                  <p class="project-meta">AppKit · macOS</p>
+                  <h3 id="project-title-codexcycle"><a href="https://github.com/Crucifixion-Fxl/codexCycle" target="_blank" rel="noopener noreferrer">codexCycle</a></h3>
+                  <p class="project-summary">I put my five-hour and weekly Codex quotas in the Mac menu bar. Clicking the percentages opens a small water gauge that shows how much is left.</p>
+                  <div class="project-links"><a href="https://github.com/Crucifixion-Fxl/codexCycle/releases/latest" target="_blank" rel="noopener noreferrer">Mac releases</a></div>
+                </div>
+              </article>
             </li>
-            <li data-page-item data-entry-id="photoswipe">
-              <button type="button" class="entry-button" id="projects-entry-photoswipe" aria-controls="projects-detail-photoswipe" aria-pressed="false">
-                <span class="entry-title">PhotoSwipe</span><span class="entry-meta">Open-source reference · Layout sample</span>
-              </button>
+            <li data-page-item data-entry-id="iterm2ccstatus">
+              <article data-project id="projects-detail-iterm2ccstatus" aria-labelledby="project-title-iterm2ccstatus" tabindex="-1">
+                <div class="project-copy">
+                  <p class="project-meta">Python · iTerm2</p>
+                  <h3 id="project-title-iterm2ccstatus"><a href="https://github.com/Crucifixion-Fxl/iterm2CCStatus" target="_blank" rel="noopener noreferrer">iTerm2 CC Status</a></h3>
+                  <p class="project-summary">A status bar item reads the local cc-switch database and shows my active provider alongside the last 30 days of calls and tokens. I can check usage without leaving the terminal.</p>
+                </div>
+              </article>
             </li>
-            <li data-page-item data-entry-id="latex-css" hidden>
-              <button type="button" class="entry-button" id="projects-entry-latex-css" aria-controls="projects-detail-latex-css" aria-pressed="false">
-                <span class="entry-title">LaTeX.css</span><span class="entry-meta">Open-source reference · Layout sample</span>
-              </button>
+            <li data-page-item data-entry-id="tmux-multitail-plugin" hidden>
+              <article data-project id="projects-detail-tmux-multitail-plugin" aria-labelledby="project-title-tmux-multitail-plugin" tabindex="-1">
+                <div class="project-copy">
+                  <p class="project-meta">Shell · tmux</p>
+                  <h3 id="project-title-tmux-multitail-plugin"><a href="https://github.com/Crucifixion-Fxl/tmux-multitail-plugin" target="_blank" rel="noopener noreferrer">tmux-multitail-plugin</a></h3>
+                  <p class="project-summary">Press the tmux prefix and m in a directory with log files. Each log opens in its own pane and follows new lines as they arrive.</p>
+                </div>
+              </article>
             </li>
-            </ul>
-            <nav class="pagination" data-pagination="projects" aria-label="Projects pagination" hidden>
-              <button type="button" data-page-step="-1" aria-controls="projects-list" aria-label="Previous page" title="Previous page" disabled>‹</button>
-              <span class="page-status" role="status" aria-live="polite" aria-atomic="true"></span>
-              <button type="button" data-page-step="1" aria-controls="projects-list" aria-label="Next page" title="Next page" disabled>›</button>
-            </nav>
-          </div>
-          <div class="reader-detail" data-reader="projects">
-            <article id="projects-detail-personal-website" data-detail aria-labelledby="projects-detail-personal-website-title" tabindex="0">
-              <h3 id="projects-detail-personal-website-title">Personal Website</h3>
-              <p class="detail-meta">HTML · CSS · JavaScript</p>
-              <p>A small home for an introduction, writing, projects, and photography. The interface uses five sections, centered typography, and a pure white background.</p>
-          <p>The navigation supports both mouse and keyboard interaction. Each section has its own link, and the layout adjusts to smaller screens.</p>
-          <div class="project-links"><a href="#writing">Read the design notes</a><a href="#photography">Explore the photo gallery</a></div>
-            </article>
-            <article id="projects-detail-photography-gallery" data-detail aria-labelledby="projects-detail-photography-gallery-title" tabindex="0" hidden>
-              <h3 id="projects-detail-photography-gallery-title">Photography Gallery</h3>
-              <p class="detail-meta">Part of this website · Photography</p>
-              <p>A single-column collection that gives each photograph its own space. Images retain their original proportions, with a title and a short credit centered beneath each frame.</p>
-          <p>The gallery currently contains two credited landscape photographs from Iceland. They are layout samples that can be replaced by personal photographs as the collection grows.</p>
-          <div class="project-links"><a href="#photography">Explore the gallery</a></div>
-            </article>
-            <article id="projects-detail-astro" data-detail aria-labelledby="projects-detail-astro-title" tabindex="0" hidden>
-              <h3 id="projects-detail-astro-title">Astro</h3>
-              <p class="detail-meta">Open-source reference · Layout sample</p>
-              <p>A web framework designed for content-focused sites such as blogs and portfolios. Included here as an open-source reference for organizing a growing collection of writing.</p>
-          <div class="project-links"><a href="https://astro.build/" target="_blank" rel="noopener noreferrer">Visit Astro</a></div>
-            </article>
-            <article id="projects-detail-eleventy" data-detail aria-labelledby="projects-detail-eleventy-title" tabindex="0" hidden>
-              <h3 id="projects-detail-eleventy-title">Eleventy</h3>
-              <p class="detail-meta">Open-source reference · Layout sample</p>
-              <p>A static site generator that turns templates and content into a website. Included as a reference for publishing a small personal archive.</p>
-          <div class="project-links"><a href="https://www.11ty.dev/" target="_blank" rel="noopener noreferrer">Visit Eleventy</a></div>
-            </article>
-            <article id="projects-detail-photoswipe" data-detail aria-labelledby="projects-detail-photoswipe-title" tabindex="0" hidden>
-              <h3 id="projects-detail-photoswipe-title">PhotoSwipe</h3>
-              <p class="detail-meta">Open-source reference · Layout sample</p>
-              <p>A JavaScript image gallery with responsive image support and touch gestures. Included as a reference for a future full-screen photography viewer.</p>
-          <div class="project-links"><a href="https://photoswipe.com/" target="_blank" rel="noopener noreferrer">Visit PhotoSwipe</a></div>
-            </article>
-            <article id="projects-detail-latex-css" data-detail aria-labelledby="projects-detail-latex-css-title" tabindex="0" hidden>
-              <h3 id="projects-detail-latex-css-title">LaTeX.css</h3>
-              <p class="detail-meta">Open-source reference · Layout sample</p>
-              <p>A CSS library that gives web documents the appearance of LaTeX typesetting. Included as a typography reference; this site uses its own simpler layout.</p>
-          <div class="project-links"><a href="https://github.com/vincentdoerig/latex-css" target="_blank" rel="noopener noreferrer">Visit LaTeX.css</a></div>
-            </article>
-          </div>
+            <li data-page-item data-entry-id="personal-website" hidden>
+              <article data-project id="projects-detail-personal-website" aria-labelledby="project-title-personal-website" tabindex="-1">
+                <div class="project-copy">
+                  <p class="project-meta">WebAssembly · HTML</p>
+                  <h3 id="project-title-personal-website"><a href="https://github.com/Crucifixion-Fxl/Archive" target="_blank" rel="noopener noreferrer">Archive</a></h3>
+                  <p class="project-summary">The notebook you’re reading. The same collection of articles and photographs opens in a Quiet notebook on desktop and a lightweight HTML reader on a phone.</p>
+                </div>
+              </article>
+            </li>
+          </ul>
         </div>
+        <nav class="pagination" data-pagination="projects" aria-label="Projects pagination" hidden>
+          <button type="button" data-page-step="-1" aria-controls="project-pages" aria-label="Previous page" title="Previous page" disabled>‹</button>
+          <span class="page-status" role="status" aria-live="polite" aria-atomic="true"></span>
+          <button type="button" data-page-step="1" aria-controls="project-pages" aria-label="Next page" title="Next page" disabled>›</button>
+        </nav>
       </section>
+
       <section id="panel-photography" role="tabpanel" aria-labelledby="tab-photography" tabindex="0" hidden>
         <h2 class="section-title" id="photography-title">Photography</h2>
         <p>A collection of places, light, and moments. Updated from time to time.</p>
@@ -443,10 +446,23 @@
       const name = list.dataset.paginatedList;
       const items = Array.from(list.children).filter(item => item.hasAttribute('data-page-item'));
       const pageSize = Math.max(1, Number(list.dataset.pageSize) || 5);
-      const buttons = items.map(item => item.querySelector('.entry-button'));
+      const projectPages = [];
+      if (name === 'projects') {
+        projectPages.push(list);
+        for (let start = pageSize; start < items.length; start += pageSize) {
+          const page = document.createElement('ul');
+          page.className = list.className;
+          page.setAttribute('aria-label', list.getAttribute('aria-label'));
+          page.append(...items.slice(start, start + pageSize));
+          list.parentElement.append(page);
+          projectPages.push(page);
+        }
+        items.forEach(item => { item.hidden = false; });
+      }
+      const buttons = Array.from(list.querySelectorAll('.entry-button'));
       const details = buttons.map(button => document.getElementById(button.getAttribute('aria-controls')));
       const controls = document.querySelector('[data-pagination="' + name + '"]');
-      return [name, { items, buttons, details, pageSize, page:1, selected:0, folder:null, selectedByPage:new Map(), controls }];
+      return [name, { items, buttons, details, pageSize, projectPages, page:1, selected:0, folder:null, selectedByPage:new Map(), controls }];
     }));
     const folderNav = document.getElementById('writing-folders');
     const folders = new Map([
@@ -524,7 +540,12 @@
       listing.selected = requestedIndex >= 0 ? requestedIndex : (requestedEntry === undefined ? listing.selectedByPage.get(listing.page) ?? first : first);
       listing.selectedByPage.set(listing.page, listing.selected);
       const positions = new Map(indices.map((index, position) => [index, position]));
+      listing.projectPages.forEach((group, index) => { group.hidden = index + 1 !== listing.page; });
       listing.items.forEach((item, index) => {
+        if (name === 'projects') {
+          item.classList.toggle('linked-project', listing.explicitSelection && index === listing.selected);
+          return;
+        }
         const position = positions.get(index);
         item.classList.toggle('outside-folder', position === undefined);
         item.hidden = position === undefined || Math.floor(position / listing.pageSize) + 1 !== listing.page;
@@ -553,7 +574,7 @@
         if (listing.folder) params.set('folder', listing.folder);
         if (listing.page > 1) params.set('page', listing.page);
         const showItem = name === 'writing' ? document.body.classList.contains('reading') :
-          listing.explicitSelection || listing.selected !== (listing.page - 1) * listing.pageSize;
+          listing.explicitSelection || (name !== 'projects' && listing.selected !== (listing.page - 1) * listing.pageSize);
         if (showItem && listing.items[listing.selected]) params.set('item', listing.items[listing.selected].dataset.entryId);
       }
       const query = params.toString();
@@ -639,6 +660,11 @@
         button.addEventListener('click', () => {
           renderPage(name, listing.page + Number(button.dataset.pageStep));
           updateRoute(name);
+          const firstProject = listing.projectPages[listing.page - 1]?.querySelector('h3 a');
+          if (firstProject && firstProject.getBoundingClientRect().bottom < 0) {
+            firstProject.focus({ preventScroll:true });
+            document.getElementById('panel-projects').scrollIntoView({ block:'start' });
+          }
         });
       });
     });
@@ -695,6 +721,13 @@
         target.scrollIntoView();
       } else if (listings.has(name)) {
         updateRoute(name, true);
+      }
+      if (name === 'projects') {
+        const card = document.querySelector('#project-pages .linked-project article');
+        if (card) {
+          card.focus({ preventScroll:true });
+          card.scrollIntoView({ block:'nearest' });
+        }
       }
       if (name === 'writing' && previousArticle !== null && !document.body.classList.contains('reading')) {
         writing.buttons[previousArticle].focus({ preventScroll:true });

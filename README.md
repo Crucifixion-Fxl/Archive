@@ -19,6 +19,8 @@ Open [the homepage](http://localhost:4317/) or [the notebook’s folder view](ht
 
 Edit the content in `dist/archive.html`. For a photograph, add its image under `dist/images/` and a corresponding list entry and figure in the Photography section. Use the same entry ID for both. The current Iceland photographs are credited examples.
 
+Projects are curated in `#projects-list` in the same HTML file. To add one, copy a project card, give it a unique entry ID and heading ID, and update its repository link, technology line and summary. The reader shows five projects per page. The notebook builds its Projects overview and individual notes from those cards.
+
 Run `python3 scripts/build-quiet-library.py` to update the local notebook from the HTML. A push to `main` regenerates the notebook and publishes `dist/` with GitHub Pages.
 
 ## Notebook runtime
