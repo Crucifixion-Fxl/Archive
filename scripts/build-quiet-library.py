@@ -5,13 +5,16 @@ Run with Python 3.8+. The original image paths remain canonical; Quiet's entry
 point serves the lazy .assets/ requests from the site's existing images/.
 Bundle format: https://github.com/s1dashu/quiet-md/blob/main/web/bundle.py
 """
+from hashlib import sha1
 from html import escape
 from html.parser import HTMLParser
 from io import BytesIO
 import json
 from pathlib import Path, PurePosixPath
 import struct
+from unicodedata import normalize
 from urllib.parse import quote
+from uuid import UUID
 import xml.etree.ElementTree as ET
 import zlib
 
@@ -63,12 +66,19 @@ def image_src(image, attribute="src"):
     return ".assets/" + str(path.relative_to("images"))
 
 
-def figure_image(node):
+def figure_image(node, width=None):
     image = node.find("img")
     caption = node.find("figcaption")
     alt = image.get("alt", "")
     caption_text = plain(caption) if caption is not None else alt
-    return f'<img src="{escape(image_src(image))}" width="690" caption="{escape(caption_text)}" align="center"/>'
+    size = 'width="690"'
+    if width is not None:
+        size = f'width="{width}"'
+        natural_width = int(image.get("width", 0))
+        natural_height = int(image.get("height", 0))
+        if natural_width > 0 and natural_height > 0:
+            size += f' height="{round(width * natural_height / natural_width)}"'
+    return f'<img src="{escape(image_src(image))}" {size} caption="{escape(caption_text)}" align="center"/>'
 
 
 def render(node):
@@ -159,12 +169,12 @@ def build(html):
         links = article.find(".//div[@class='project-links']")
         extra_links = render(links) if links is not None else ""
         if position < page_size:
-            index.append("<h2>" + render(title_link) + "</h2>\n" + description + extra_links)
+            index.append("<h1>" + render(title_link) + "</h1>\n" + description + extra_links)
         source = escape(title_link.attrib["href"])
         body = description + f'\n<p><a href="{source}">View repository on GitHub</a></p>' + extra_links
         preview = article.find(".//figure[@class='project-preview']")
         if preview is not None:
-            body += "\n" + figure_image(preview)
+            body += "\n" + figure_image(preview, width=900)
         add("Projects", plain(title_link), body, "#projects?item=" + quote(item.attrib["data-entry-id"]))
     if len(items) > page_size:
         index.append(f'<p><a href="{WEB_ARCHIVE}#projects?page=2">More projects</a></p>')
@@ -201,6 +211,17 @@ def build(html):
 
     pictures = sorted(previews | {image_src(image) for image in tree.findall(".//main//img")})
     entries = dict(documents)
+    # Quiet merges these initial widths with the visitor's newer per-document settings.
+    widths = {}
+    for path in documents:
+        if path.startswith("Projects/"):
+            # Use Quiet's path-derived document ID (core/src/meta.rs, path_id).
+            digest = sha1(normalize("NFC", path).encode()).digest()
+            doc_id = str(UUID(bytes=digest[:16], version=5))
+            widths[doc_id] = {"path": [path, 1], "width": ["wide", 1]}
+    entries[".quiet/meta/archive.json"] = json.dumps({
+        "v": 1, "device": {"id": "archive"}, "items": widths
+    }).encode()
     entries[".web/routes.json"] = json.dumps(routes, ensure_ascii=False).encode()
     entries[".web/lazy"] = "\n".join(pictures).encode()
     entries[".quiet/format.json"] = b'{"format":6}'

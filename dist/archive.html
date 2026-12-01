@@ -34,7 +34,7 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=5">
+  <link rel="stylesheet" href="reader.css?v=6">
   <script defer src="highlights.js"></script>
 </head>
 <body id="top">
@@ -533,13 +533,27 @@
     }));
     const projectSpace = document.getElementById('project-pages');
     const projects = listings.get('projects');
-    // Measure the full cards against the actual space left between the heading and pager.
-    new ResizeObserver(() => {
+    function projectsFit() {
+      return projects.projectPages.every(page => page.offsetHeight <= projectSpace.clientHeight);
+    }
+    function fitProjectLayout() {
       if (!projectSpace.clientHeight) return;
       projectSpace.classList.remove('compact-projects');
-      const needsIndex = projects.projectPages.some(page => page.offsetHeight > projectSpace.clientHeight);
-      projectSpace.classList.toggle('compact-projects', needsIndex);
-    }).observe(projectSpace);
+      delete projectSpace.dataset.layout;
+      if (projectsFit()) return;
+      if (projectSpace.clientWidth >= 850) {
+        for (const layout of ['inline', 'columns']) {
+          projectSpace.dataset.layout = layout;
+          if (projectsFit()) return;
+        }
+      }
+      delete projectSpace.dataset.layout;
+      projectSpace.classList.add('compact-projects');
+      if (projectsFit()) return;
+      projectSpace.dataset.layout = 'brief';
+      if (!projectsFit()) projectSpace.dataset.layout = 'titles';
+    }
+    new ResizeObserver(fitProjectLayout).observe(projectSpace);
 
     projectSpace.addEventListener('click', event => {
       const button = event.target.closest('.project-details-toggle');
@@ -661,6 +675,7 @@
       listing.controls.querySelector('[data-page-step="-1"]').disabled = listing.page === 1;
       listing.controls.querySelector('[data-page-step="1"]').disabled = listing.page === listing.total;
       listing.controls.querySelector('.page-status').textContent = 'Page ' + listing.page + ' of ' + listing.total;
+      if (name === 'projects') fitProjectLayout();
     }
     function routeFor(name) {
       if (name === 'photography') return photography.route;
