@@ -86,6 +86,11 @@
         <div class="reader-layout">
           <div class="reader-sidebar">
             <ul id="writing-list" class="entry-list" data-paginated-list="writing" data-page-size="5" aria-label="Writing entries">
+            <li data-page-item data-entry-id="linux-memory" data-folder="systems-notes" lang="zh-CN">
+              <a class="entry-button" id="writing-entry-linux-memory" aria-controls="writing-detail-linux-memory" href="#writing?item=linux-memory">
+                <span class="entry-title">从一张 JPEG 到一页内存</span><span class="entry-meta">Linux 内存笔记</span>
+              </a>
+            </li>
             <li data-page-item data-entry-id="camera-geometry" data-folder="camera-studies" lang="zh-CN">
               <a class="entry-button" id="writing-entry-camera-geometry" aria-controls="writing-detail-camera-geometry" href="#writing?item=camera-geometry">
                 <span class="entry-title">从一束光到一个三维点</span><span class="entry-meta">相机原理复习笔记</span>
@@ -135,6 +140,71 @@
             </nav>
           </div>
           <div class="reader-detail" data-reader="writing">
+            <article class="camera-notes" id="writing-detail-linux-memory" data-detail aria-labelledby="writing-detail-linux-memory-title" tabindex="0" lang="zh-CN" hidden>
+<h3 class="lecture-title" id="writing-detail-linux-memory-title">从一张 JPEG 到一页内存</h3>
+<p class="lecture-intro">两个生产副本运行着同一个摄像头媒体服务。流量降下来以后，一个进程的常驻内存仍有 10.42 GiB，另一个只有 6.76 GiB。图片都跑到哪里去了？从摄像头送来的一个切片读起，沿着实际代码走到 OpenCV 的像素缓冲区，再用 Linux 的两份内存记录回来读这组数字。</p>
+
+<section class="lecture-section"><h4 id="memory-pixel">1　一个像素需要住在哪里？</h4>
+<section class="lecture-subsection"><h5 id="memory-production-ingress">1.1　一个请求里，到底有几张图？</h5>
+<p>在这条摄像头直传链路上，一次 HTTP 上传携带一个事件切片。切片有自己的片号 <code>order</code> 和结束标记 <code>isLast</code>；一次事件可以有多次上传。切片里的 <code>detectedFrames</code> 是帧清单，每帧带序号、时间戳和对应的 JPEG 附件名，还可以带设备给出的检测框。于是，一个请求可以装下多帧，光数请求并不能数出要解码多少张图。</p>
+<p>接收函数 <code>DeserializeHttpPayload</code> 按附件名取出字节，放进对应帧的 <code>jpeg_data</code>。此时该帧的 <code>image</code> 还是空的。<code>SliceTaskBuilder::BuildTask</code> 把这类已随请求到达的图片送进解码队列；工作线程取到切片后，逐帧构建像素数据。</p>
+<figure><img src="images/linux-memory/production-path.png" width="1800" height="1060" loading="lazy" decoding="async" alt="真实的摄像头直传分支：切片内的 JPEG 附件被写入 frame.jpeg_data，工作线程解码后将像素写入 frame.image。特定汇总功能另行挑图再编码并缓存。"><figcaption><span class="fig-number">图 1</span>一个切片中可以出现多份 JPEG。上面一行跟踪其中一帧；向下的支路只在相应汇总功能启用且满足选图条件时执行。</figcaption></figure>
+</section>
+<section class="lecture-subsection"><h5 id="memory-production-decode">1.2　两份内存，在一行代码里相遇</h5>
+<p>线上函数 <code>SliceTask::DecodeJpegData</code> 先用一个单通道的 <code>cv::Mat</code> 包装现有 JPEG 字节，供解码器读取。这一步复用输入缓冲区。接下来这行代码生成另一份数据：</p>
+<p><code>frame.image = cv::imdecode(jpeg_buffer, cv::IMREAD_COLOR);</code></p>
+<p>为便于看清一个具体像素，我用一张自己绘制的红球图重做了同样的 OpenCV 解码。示例 JPEG 尺寸是 1920 × 1080，文件长 47,982 字节。球心的三个通道按 OpenCV 的 B、G、R 顺序读出 63、97、197，每个数占一个字节。把整张图的像素紧密排在一起，共需 <strong>1920 × 1080 × 3 = 6,220,800 字节</strong>，约 5.93 MiB。这个数只计算像素；压缩输入、解码器的临时缓冲和对象本身另有开销。</p>
+<figure><img src="images/linux-memory/jpeg-and-pixels.png" width="1800" height="850" loading="lazy" decoding="async" alt="红球照片中心的白圈连到三个色彩通道，B、G、R 值为 63、97、197。JPEG 文件占 47,982 字节，整帧像素占 5.93 MiB。"><figcaption><span class="fig-number">图 2</span>白圈标出实际取样点。JPEG 的字节数取决于画面和编码方式；这里的像素字节数则可以从宽、高和每像素字节数算出来。</figcaption></figure>
+<p>线上这行调用完成时，帧对象里仍有压缩字节 <code>jpeg_data</code>，也已经有像素矩阵 <code>image</code>。解码器为后者取得了一块能放下像素的缓冲区。拿到的指针给出一个<strong>虚拟地址</strong>。程序可以从这个地址出发，按行和列找到球心。它无须知道这三个字节在内存条的什么位置。</p>
+</section></section>
+
+<section class="lecture-section"><h4 id="memory-pages">2　同一个地址，为什么能读到两张不同的图？</h4>
+<p>假设两个进程各自解码一张照片，恰好都从地址 <code>0x3014</code> 读取一个字节。这里用小地址演算。若每页 4 KiB，也就是 4096 字节，这个地址可以拆成虚拟页号 3 和页内偏移 20。Linux 为每个进程的地址空间维护<strong>页表</strong>，CPU 用它完成地址转换。</p>
+<figure><img src="images/linux-memory/address-translation.png" width="1800" height="890" loading="lazy" decoding="async" alt="两个进程访问同一虚拟地址 0x3014。进程 A 的虚拟页 3 对应物理页框 900，进程 B 的对应页框 217，两条路径都保留页内偏移 20。"><figcaption><span class="fig-number">图 3</span>页框是 RAM 里一页大小的位置。图中的页框号是示意值。两条路径都保留偏移 20，选中的物理页可以不同。</figcaption></figure>
+<p>同一个进程里的解码线程和绘图线程共享地址空间。只要缓冲区仍然有效，解码线程把指针交给绘图线程，后者就能读到同一张图。换到另一个进程，只传这个地址数字，对方无法据此找到原图。</p>
+</section>
+
+<section class="lecture-section"><h4 id="memory-maps">3　文件映射和匿名映射，各自映射了什么？</h4>
+<p>前面构造输入矩阵时，代码拿到的是 JPEG 字节在本进程中的指针。这份 JPEG 来自 HTTP 附件，原来有一个文件名，并不等于 Linux 为它建立了文件映射。怎样看出一段地址究竟如何映射？先把这个问题从复杂的服务里单独拿出来。页表处理的是单个页。Linux 还会按整段虚拟地址登记访问规则，包括起止位置、能否读写和关联的文件。用 <code>/proc/&lt;PID&gt;/maps</code> 可以看到这些记录。下面两条取自一次本地 Linux 实验，保留地址、权限和路径这几列。</p>
+<p><code>aaaab9070000-aaaab9071000　r-xp　/usr/local/bin/python3.14</code><br>
+<code>ffffb02e0000-ffffb03e0000　rw-p</code></p>
+<section class="lecture-subsection"><h5 id="memory-file">3.1　有文件可读的那一段</h5>
+<p>第一行对应 Python 可执行文件中的一段，权限是可读、可执行、私有。解码程序加载动态库代码时也常见这种<strong>文件映射</strong>。内核知道某个虚拟页对应文件的哪一段字节。CPU 第一次访问它时，如果这页已经在文件页缓存里，内核可以直接建立页表项；否则就先把文件内容读进 RAM。一个很大的库也能这样按需加载。</p>
+</section>
+<section class="lecture-subsection"><h5 id="memory-anonymous">3.2　用来写像素的那一段</h5>
+<p>第二行是实验程序刚申请的 1 MiB 私有匿名映射。两个端点都是<strong>虚拟地址</strong>，相减得到这段区域的大小。右端没有文件路径。程序第一次往一个新页写像素时，内核通常会给它一个可写物理页，并建立对应关系。像素的颜色由解码器计算出来；修改这个缓冲区中的红色值，原 JPEG 文件的字节保持原样。</p>
+<figure><img src="images/linux-memory/file-and-anonymous.png" width="1800" height="910" loading="lazy" decoding="async" alt="文件映射从可执行文件指定偏移取得字节，匿名映射在首次写入时接收程序生成的数据，两者驻留后都通过页表访问。"><figcaption><span class="fig-number">图 4</span>沿上行可以追溯到文件偏移，沿下行可以追溯到程序的一次写入。要继续问“当前在 RAM 的哪一页”，两行都要查看页表。</figcaption></figure>
+<details class="practice"><summary>读图练习　能从第二行看出里面放的是红球吗？</summary><p>只能看出这里有一段可读写的私有匿名地址。Linux 的区域记录没有“红球”这个字段。我们能确定它是图片缓冲区，是因为知道程序把什么写到了这个地址。</p></details>
+</section></section>
+
+<section class="lecture-section"><h4 id="memory-rss">4　亲手让 RSS 从 0 变成 4 KiB</h4>
+<p>进程的 <strong>VmSize</strong> 统计已映射的虚拟地址总量。<strong>RSS</strong>（Resident Set Size，常驻集大小）统计其中当前驻留在 RAM 里的页。想观察两者何时分开，最好只盯一段映射，这样程序其他线程的活动不会混进读数。</p>
+<p>我在 Linux 容器里新建了上面那段 1 MiB 的匿名映射。系统页大小是 4 KiB，实验对该区域关闭了透明大页。每做一个动作，就从 <code>/proc/self/smaps</code> 读取<strong>同一段</strong>的 <code>Size</code>、<code>Rss</code> 和 <code>Swap</code>。</p>
+<figure><img src="images/linux-memory/smaps-experiment.png" width="1800" height="966" loading="lazy" decoding="async" alt="四行各有 256 格，每格一页。刚映射时无格驻留；写第 1 页后亮一格；写 64 页后亮 64 格；主动丢弃后回到零。"><figcaption><span class="fig-number">图 5</span>四次读取的 Size 均为 1024 KiB，Swap 均为 0。绿色表示已写入并驻留的页，右列只统计这块映射的 RSS。</figcaption></figure>
+<p>只写一个字节，该区域的 RSS 就从 0 增至 4 KiB，因为内核按页分配。接着在前 64 页各写一个字节，RSS 变成 256 KiB。最后实验显式调用 <code>madvise(MADV_DONTNEED)</code>，允许内核丢弃这段私有匿名内容。该区域仍然有效，RSS 回到了 0，随后再读会得到零。这个动作会丢掉旧数据，只适合这里已经用完的缓冲区。</p>
+<details class="practice"><summary>读数练习　刚建立映射时，少掉的 1 MiB 去了哪里？</summary><p>此时 Size 为 1024 KiB，Rss 和 Swap 同为 0。内核已经登记地址范围，程序尚未往里写东西。这些字节从未需要被换到磁盘。把 VmSize 减去 RSS，无法算出 swap 用量。</p></details>
+</section>
+
+<section class="lecture-section"><h4 id="memory-release">5　图片已经用完，RSS 为什么还没降？</h4>
+<p>在这套生产代码里，事件任务会按片号保存切片；后续的识别或汇总步骤仍可能持有帧。解码工作线程处理完一帧，像素仍可通过帧对象被下一步读到。等最后一份引用释放了缓冲区，分配器便可以把空间给下一张图片。分配器常常会把一部分堆内存留在进程中。如果物理页仍然驻留，RSS 就可能保持原值。下一张图片过来时，程序又能写入这些页，省去重新申请的开销。</p>
+<figure><img src="images/linux-memory/buffer-reuse.png" width="1800" height="890" loading="lazy" decoding="async" alt="图片 A 使用、释放、图片 B 复用三个时刻：空间先由对象持有，再由分配器保留，最后交给新图片，底层物理页始终驻留。"><figcaption><span class="fig-number">图 6</span>横着读每一行。图片 A 的生命周期已经结束，底下的 RAM 页仍可以跨过这个时刻，为图片 B 服务。</figcaption></figure>
+<p>内核要腾出 RAM 时，干净的文件页可以回收，以后再从原文件读取。一个仍然有效、内容需要保留的匿名页，如果系统和容器都允许使用 swap，就有机会被换出。进程的 <code>VmSwap</code> 可用来查看已换出的私有匿名内存；应用主动丢弃内容则是另一条路径，图 5 的最后一步就是例子。</p>
+<section class="lecture-subsection"><h5 id="memory-container">5.1　容器的内存限额看哪本账？</h5>
+<p>这两个生产副本各有 12 GiB 内存限额。其中较高的那个进程，快照中的 VmSize 达到 26.82 GiB，同一时刻 RSS 是 10.42 GiB。前一个数是虚拟地址范围的合计。仅凭两数之差，也推不出有多少页写进过交换区。Linux 按容器所属的 <strong>cgroup</strong> 记账，账上包括匿名内存、计入这个组的文件缓存和部分内核开销。在 cgroup v2 中，<code>memory.current</code> 是当前用量，<code>memory.max</code> 是硬上限。用量逼近限额时，内核会尝试回收；如果仍无法满足新的分配，就可能触发 OOM，终止组内进程。</p>
+<p>回到真实的服务，先选对读数。查地址范围看 <code>maps</code>，查每段里有多少页驻留看 <code>smaps</code>，查距离容器限额还有多少看 cgroup。若要继续区分“图片还活着”和“分配器留着空位”，还需要程序的对象或分配器统计。回到最初那张红球照片，它的文件大小、像素大小和最终留下的驻留内存，各自都有可以验证的读法。</p>
+</section></section>
+<section class="lecture-section"><h4 id="memory-production-rss">6　回到现场：两个副本的内存差在哪里？</h4>
+<p>先检查最显眼的名字 <code>ImageCache</code>。沿汇总代码往回读可以看到，某些功能会选取有限数量的帧，再用 <code>EncodeToBuffer</code> 编成 JPEG，把压缩后的字节交给缓存。解码后的 <code>frame.image</code>、其他任务对象和分配器保留的空间，各有自己的生命周期。一个名叫“图片缓存”的指标，只覆盖其中的一部分。</p>
+<p>这次生产窗口里，两个副本的缓存图片字节采样峰值分别只有 2.27 MB 和 2.68 MB。随后一次低负载快照里，副本 A 每秒约 10 个 HTTP 请求，进程 RSS 约 6.76 GiB；副本 B 每秒约 8 个请求，进程 RSS 却约 10.42 GiB。两者的 RSS 相差约 3.66 GiB，私有匿名内存的差额也约为 3.66 GiB。于是问题缩小成了：哪些匿名区域还驻留着这么多页？</p>
+<figure><img src="images/linux-memory/production-rss.png" width="1800" height="890" loading="lazy" decoding="async" alt="另一次近同时的生产快照显示，副本 A 的进程 RSS 6.76 GiB，其中候选堆映射 6.50 GiB；副本 B 的进程 RSS 10.42 GiB，其中候选堆映射 10.24 GiB。"><figcaption><span class="fig-number">图 7</span>按同一种布局特征筛选 smaps 中的候选堆区域，累计它们的 RSS。两次进程采样间隔两秒。副本名称已简化。</figcaption></figure>
+<p>两个副本使用同一版本的 glibc。把符合其次级堆常见布局的匿名映射汇总后，分别得到 6.50 GiB 和 10.24 GiB，约占各自进程 RSS 的 96% 和 98%。这已经把差额定位到一类具体区域。但同一块堆里既能放在用的帧，也能放分配器留给下次的空闲块。仅凭映射形状，不能数出有多少张活着的图片，也不能精确数出分配器实际建了多少个 arena。</p>
+<p>代码还给出一个值得单独验证的变量：解码线程数取 <code>std::thread::hardware_concurrency()</code>，HTTP 线程数也按可见 CPU 数计算。两个容器 CPU 配额相同，系统报告的可见 CPU 数却是 16 和 32。按源码默认值推算，后者会多 16 个解码线程和 16 个 HTTP 线程。这提示我们应当对照相同帧尺寸、帧数和到达节奏，测量任务排空后还有多少内存留在堆中。线程数解释了并发配置为什么可能不同，仍须受控回放或分配器数据才能量出它对这 3.66 GiB 的贡献。</p>
+<p>红球图告诉我们一帧像素有多大，1 MiB 小实验告诉我们页在什么时候驻留，生产快照告诉我们该往哪些映射里找。三份证据合在一起，才知道下一次该量什么。</p>
+</section>
+<section class="lecture-section"><h4 id="memory-reading">延伸阅读</h4>
+<p>图像输入和解码返回值见 <a href="https://docs.opencv.org/4.x/d4/da8/group__imgcodecs.html">OpenCV 图像编解码文档</a>。虚拟地址如何换算为物理页，可以读 <a href="https://docs.kernel.org/mm/page_tables.html">Linux 内核的页表说明</a>。逐段核对实验中的字段，可以看 <a href="https://man7.org/linux/man-pages/man5/proc_pid_smaps.5.html">smaps 手册</a>。最后一步丢弃私有匿名页的语义，见 <a href="https://man7.org/linux/man-pages/man2/madvise.2.html">madvise 手册</a>。容器计数的范围以 <a href="https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files">cgroup v2 内存接口文档</a> 为准。</p>
+</section>
+</article>
             <article class="camera-notes" id="writing-detail-camera-geometry" data-detail aria-labelledby="writing-detail-camera-geometry-title" tabindex="0" lang="zh-CN">
 <h3 class="lecture-title" id="writing-detail-camera-geometry-title">从一束光到一个三维点</h3>
 <p class="lecture-intro">球场边有两台固定的运动相机。你要量出同一颗球在左镜头前方有多远，手里最初只有两张照片。先读左图，直到发现它只能给出一个方向；再用右图补上缺失的距离。遇到必须知道的镜头或机位参数，就在那一步把它测出来。</p>
@@ -577,7 +647,8 @@
       ['website-notes', { name:'Website notes', hue:205 }],
       ['photography',   { name:'Photography', hue:147 }],
       ['design',        { name:'Design', hue:271 }],
-      ['camera-studies',{ name:'Camera studies', hue:36 }]
+      ['camera-studies',{ name:'Camera studies', hue:36 }],
+      ['systems-notes', { name:'Systems notes', hue:168 }]
     ]);
     const writingItems = listings.get('writing').items;
     for (const [slug, folder] of folders) {
