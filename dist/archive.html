@@ -142,7 +142,7 @@
           <div class="reader-detail" data-reader="writing">
             <article class="camera-notes" id="writing-detail-linux-memory" data-detail aria-labelledby="writing-detail-linux-memory-title" tabindex="0" lang="zh-CN" hidden>
 <h3 class="lecture-title" id="writing-detail-linux-memory-title">从一张 JPEG 到一页内存</h3>
-<p class="lecture-intro">两个生产副本运行着同一个摄像头媒体服务。流量降下来以后，一个进程的常驻内存仍有 10.42 GiB，另一个只有 6.76 GiB。图片都跑到哪里去了？从摄像头送来的一个切片读起，沿着实际代码走到 OpenCV 的像素缓冲区，再用 Linux 的两份内存记录回来读这组数字。</p>
+<p class="lecture-intro">两个生产副本运行着同一个摄像头媒体服务。流量降下来以后，一个进程的常驻内存仍有 10.42 GiB，另一个只有 6.76 GiB。一个直觉是：高内存的副本是不是多缓存了几 GiB 图片？实测两个副本各自缓存的压缩图片都只有几 MB，差额集中在一类具有堆段特征的匿名映射。后来只给一个新副本调低了分配区（arena）的数量上限，同规格下，预热后的常驻内存从约 6.76 GiB 降到 4.17 GiB。从摄像头送来的一张 JPEG 开始，可以一路追到这些页为什么还留在内存里。</p>
 
 <section class="lecture-section"><h4 id="memory-pixel">1　一个像素需要住在哪里？</h4>
 <section class="lecture-subsection"><h5 id="memory-production-ingress">1.1　一个请求里，到底有几张图？</h5>
@@ -194,7 +194,7 @@
 </section>
 <section class="lecture-subsection"><h5 id="memory-arena">5.2　谁在管释放回来的内存块？</h5>
 <p>假设服务解析切片时先申请了 4 KiB，用完便释放。下一次申请 4 KiB，谁还记得哪里有空位？在这个进程里，glibc 的 <code>malloc</code> 分配器用 <strong>arena（分配区）</strong>记录堆内存块。它可以把较大的空闲块拆开分给两次申请，也可以把相邻的空闲块合并。每个 arena 有自己的管理数据和锁。多个线程分别从不同的 arena 取块，可以减少排队等同一把锁的时间。很小的块还有机会经由线程自己的缓存 <code>tcache</code> 快速复用。</p>
-<p>进程起初有一个主 arena。后续线程需要分配内存时，由 glibc 决定复用已有的 arena，还是在上限内再建一个。在这个 64 位 Linux、glibc 2.35 的例子里，默认上限是分配器检测到的逻辑 CPU 数的 8 倍。<strong>8 个可见核对应上限 64 个 arena；显式设置 <code>MALLOC_ARENA_MAX=8</code> 则是整个进程最多 8 个，主 arena 也算在内。</strong></p>
+<p>进程起初有一个主 arena。后续线程需要分配内存时，由 glibc 决定复用已有的 arena，还是在上限内再建一个。在这个 64 位 Linux、glibc 2.35 的例子里，默认上限是分配器检测到的逻辑 CPU 数的 8 倍。8 个可见核对应的默认上限是 64。生产试验在进程启动时显式设置 <strong><code>MALLOC_ARENA_MAX=64</code></strong>，把包括主 arena 在内的总数限制在 64 个。进程仍能看到原来的 CPU 核数，glibc 按分配需要逐步创建 arena。</p>
 <p>一个 arena 能管多少块？假设同一 arena 连续分出 100 个块，每个装 4 KiB，而且同时在用，就是 100 个已分配块、400 KiB 业务数据。如果每次先释放再申请，同一个块就有机会反复使用。glibc 没有给每个 arena 规定固定的块数。</p>
 <p>块要放在具体的<strong>堆段</strong>里。次级 arena 找不到合适的空闲块时，glibc 可以扩展现有堆段，也可以在同一 arena 下再接一段。这里常见的 <strong>64 MiB</strong> 是这套 x86-64 配置使用普通页时，单个次级堆段的默认大小上限。它可以先预留地址，随后按需使用其中的页。一个 arena 管理的总空间可以跨过 64 MiB，整个容器仍受 12 GiB 配额约束。</p>
 <details class="practice"><summary>算一算　一段 64 MiB 最多装得下多少个最小块？</summary><p>这套 x86-64 配置的最小分配块为 32 字节，包含块自身的开销。仅按空间相除，64 × 1024 × 1024 ÷ 32 = 2,097,152。堆段头等结构还要占空间，实际装得更少。这道题算的是固定一段的理论容量。主 arena 的堆和大块独立映射也各有自己的扩展方式。</p></details>
@@ -217,6 +217,13 @@
 <p>先看图 9 的前两行。保持 arena 上限为 128，把解码线程从 16 调到 32，同时按源码调整入口线程，读数从 884 到 871 MiB。再固定 32 个解码线程，把上限调到 256，读数从 871 升到 1,133 MiB。这时 glibc 自己报告了约 1,112 MiB 空闲堆空间，说明事件全部完成后，分配器仍留着大量可复用的块。空闲堆统计的是块，匿名 RSS 统计的是驻留页，两数无法直接相减。</p>
 <p>把上限设为 8，跨线程突发组从 871 降到 387 MiB。换一种处理顺序，让每个事件从头到尾在同一工作线程上完成，同样是 32 个解码线程、成批到达，限 8 后却从 168 升到 215 MiB。由此可以看出，线程之间怎样移交对象，会影响缩减 arena 的实际收益。</p>
 <p>按两个生产副本的规格选取回放组，突发时的差额是 1,133 − 884 = 249 MiB。线上两份快照的差额约为 3.66 GiB。回放验证了分配器会留下空闲块，也验证了调整上限可以改变排空后的 RSS。线上究竟有多少页仍由业务对象占用、多少已经空闲，还需要同一采样窗口内的业务对象统计和分配器统计。</p>
+</section>
+<section class="lecture-subsection"><h5 id="memory-arena-canary">6.2　生产验证：同样是 16 核，限制 arena 后省了多少？</h5>
+<p>我们保留 32 核的副本 B 继续接流量，用同一镜像新起一个副本，替换 16 核的副本 A。新副本仍看到 16 个核，CPU 配额仍是 7 核，解码线程池沿用原配置。进程启动时只多了一项 <code>MALLOC_ARENA_MAX=64</code>，把默认上限从 128 降到 64。这个值取自同一服务在 8 核节点上的默认上限。新副本和 B 各自平均处理约 26 个请求/秒，观察持续 12 小时，覆盖了流量高峰。</p>
+<figure><img src="images/linux-memory/arena-canary.png" width="1800" height="972" loading="lazy" decoding="async" alt="金丝雀容器工作集从启动后约四分钟的 0.84 GiB，升到约四小时的 4.00 GiB，十二小时达到 4.17 GiB。"><figcaption><span class="fig-number">图 10</span>冷启动后的前四小时是预热期。随后八小时，容器工作集只增加了 0.17 GiB。曲线取自容器监控，下面的进程 RSS 和堆段 RSS 来自窗口末尾的进程快照。</figcaption></figure>
+<p><strong>同规格的前后对比：</strong>原先 16 核副本 A 的进程 RSS 稳定在约 6.76 GiB，新副本在窗口末尾为 4.17 GiB，少了约 2.6 GiB（38%）。把两份快照按图 8 的办法拆开，次级堆候选映射的 RSS 从 6.50 降到 3.99 GiB，仅这一类映射就少了 2.51 GiB，解释了绝大部分降幅。同期仍用默认配置的 32 核副本 B 为 10.75 GiB；它的节点规格和进程运行时长都不同。38% 取自两次 16 核观测，旧值是历史参照，两个副本承接的请求也各自不同。</p>
+<p><strong>少用这些内存，有没有拖慢请求？</strong>两个在线副本的识别阶段 P99 都是 248 毫秒，这 12 小时入口 5xx、进程重启和 OOM 均为零。在这次负载下，收紧上限后，堆页驻留量降了下来，观察到的识别延迟也维持在原水平。</p>
+<p>回到开头的问题：缓存里计量的几 MB 压缩图解释不了几 GiB 的差额。回放中，事件对象已经排空，glibc 仍报告了大量可复用的空闲块；线上收紧 arena 上限后，省下的又主要是同一类堆页。两组证据共同支持这个判断：<strong>并发分配过后，glibc 在多个分配区里保留的堆页，是这次常驻内存偏高的主要原因。</strong>生产快照能量出哪些页驻留。要进一步把 3.99 GiB 拆成仍被对象使用的块和已经空闲的块，还需要同步采集分配器和业务对象的统计。</p>
 </section></section>
 <section class="lecture-section"><h4 id="memory-reading">延伸阅读</h4>
 <p>图像输入和解码返回值见 <a href="https://docs.opencv.org/4.x/d4/da8/group__imgcodecs.html">OpenCV 图像编解码文档</a>。虚拟地址如何换算为物理页，可以读 <a href="https://docs.kernel.org/mm/page_tables.html">Linux 内核的页表说明</a>。逐段核对实验中的字段，可以看 <a href="https://man7.org/linux/man-pages/man5/proc_pid_smaps.5.html">smaps 手册</a>。最后一步丢弃私有匿名页的语义，见 <a href="https://man7.org/linux/man-pages/man2/madvise.2.html">madvise 手册</a>。容器计数的范围以 <a href="https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files">cgroup v2 内存接口文档</a> 为准。</p>
