@@ -1,0 +1,245 @@
+const $ = id => document.getElementById(id);
+const editor = $('text'), preview = $('preview'), library = $('library');
+const docs = new Map(), remote = new Map();
+let articles = new Map(), current, db, connected=false, timer, drawing, busy=false;
+const status = msg => $('status').textContent = msg;
+const fail = err => status(err.status===409 || err.status===422 ? '版本冲突，已保留本地修改。请先导出，再从历史恢复云端版本。' : err.message);
+function request(req) {
+  return new Promise((resolve,reject)=>{
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function persist(doc) {
+  if (!db) throw Error('本机存储不可用，请导出备份');
+  const tx=db.transaction('drafts','readwrite');
+  tx.objectStore('drafts').put(doc);
+  await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
+}
+function menu() {
+  library.replaceChildren();
+  function group(name,items) {
+    const el=document.createElement('optgroup');
+    el.label=name;
+    for (const [label,value] of items) el.append(new Option(label,value));
+    if (el.children.length) library.append(el);
+  }
+  group('我的草稿',Array.from(docs.values(),d=>[d.title||'未命名草稿','d'+d.id]));
+  group('云端草稿',Array.from(remote).filter(([id])=>!docs.has(id)).map(([id,title])=>[title,'r'+id]));
+  group('已发布',Array.from(articles.values(),p=>[p.title,'p'+p.id]));
+  library.value='d'+current.id;
+}
+function draw() {
+  const h=document.createElement('h3');
+  h.textContent=current.title||'未命名草稿';
+  preview.innerHTML=renderBody(current,true);
+  preview.prepend(h);
+  $('count').textContent=current.body.replace(/\s/g,'').length+' 字符';
+}
+function openDoc(doc) {
+  current=doc;
+  docs.set(doc.id,doc);
+  try {localStorage.setItem('last-writing',doc.id);} catch {}
+  $('title').value=doc.title;
+  $('folder').value=doc.folder;
+  editor.value=doc.body;
+  $('mode').textContent=doc.legacy?'HTML · 保留原文结构':'MARKDOWN';
+  $('result').textContent='';
+  $('publish').textContent=doc.base?'更新发布':'发布';
+  editor.scrollTop=preview.scrollTop=0;
+  menu();draw();
+  status(doc.dirty?'本地草稿':doc.sha?'已同步':'本机编辑');
+}
+function create() {
+  openDoc({id:'note-'+crypto.randomUUID(),title:'',folder:'systems-notes',body:'',images:{}});
+  $('title').focus();
+}
+function changed() {
+  const d=current;
+  Object.assign(d,{title:$('title').value,body:editor.value,folder:$('folder').value,dirty:true,updated:Date.now()});
+
+  clearTimeout(drawing);
+  drawing=setTimeout(draw,100);
+  library.selectedOptions[0].text=d.title||'未命名草稿';
+  status('保存中…');
+  persist(d).then(()=>{if(current===d)status(connected?'已保存到本机 · 等待同步':'已保存到本机');}).catch(fail);
+  clearTimeout(timer);
+  if (connected) timer=setTimeout(sync,4000);
+}
+async function sync() {
+  if (!connected || busy) return;
+  busy=true;
+  const started=Date.now();
+  try {
+    for (const d of docs.values()) {
+      if (!d.dirty || !(d.title||d.body)) continue;
+      const copy=structuredClone(d);
+      copy.dirty=false;
+      for (const path of Object.keys(copy.images)) if(!copy.body.includes(path)) delete copy.images[path];
+      if (current===d) status('正在同步私有仓库…');
+      d.sha=await saveDraft(copy);
+      d.dirty=d.updated!==copy.updated;
+      await persist(d);
+      if (current===d && !d.dirty) status('✓ 已同步至私有仓库');
+    }
+  } catch(e) {fail(e);}
+  finally {busy=false;if(connected && Array.from(docs.values()).some(d=>d.dirty && d.updated>started))timer=setTimeout(sync,4000);}
+}
+async function connect() {
+  try {
+    if (!(await api(draftsRepo)).private) throw Error('无法确认私有仓库');
+    let list=[];
+    try {list=await api(draftsRepo+'/contents/drafts');}catch(e){if(e.status!==404)throw e;}
+    for(const file of list) if (/^[a-z0-9-]+\.json$/.test(file.name)) {
+      const id=file.name.slice(0,-5);
+      remote.set(id,id);
+      const d=docs.get(id);
+      if(d && d.sha!==file.sha && !d.dirty) {
+        const newer=await readDraft(id);
+        if(!d.dirty) {
+          docs.set(id,newer);
+          if(current===d)openDoc(newer);
+          await persist(newer);
+        }
+      }
+    }
+    articles=posts(decode((await api('Archive/contents/dist/archive.html')).content));
+    connected=true;
+    $('connect').textContent=local?'GitHub ✓':'断开 GitHub';
+    $('publish').disabled=false;
+    status('已连接 · 私有草稿');
+    menu();
+    await sync();
+    for (const [id] of remote) {
+      if (!connected) break;
+      if (!docs.has(id)) {
+        const doc=await readDraft(id);
+        remote.set(id,doc.title||'未命名草稿');
+        menu();
+      }
+    }
+  } catch(e) {if(!connected)credential='';fail(e);}
+}
+function modal(title) {
+  $('caption').textContent=title;
+  $('options').replaceChildren();
+  $('modal').showModal();
+  return $('options');
+}
+function option(text,action) {
+  const b=document.createElement('button');
+  b.textContent=text;
+  b.onclick=async()=>{b.disabled=true;try{await action();$('modal').close();}catch(e){fail(e);$('modal').close();}};
+  $('options').append(b);
+}
+$('close').onclick=()=>$('modal').close();
+$('connect').onclick=()=>{
+  if (local) return connect();
+  if (connected) {
+    credential='';connected=false;$('publish').disabled=true;
+    $('connect').textContent='连接 GitHub';status('已断开，本机草稿仍保留');return;
+  }
+  const box=modal('连接 GitHub');
+  box.textContent='仅站主使用。在可信设备上使用仅限 Archive 和 Archive-drafts 的细粒度令牌，授予 Contents 读写权限。令牌只在本页内存中使用。连接后，本机未同步的草稿会上传至私有仓库。';
+  const input=document.createElement('input');
+  input.type='password';input.autocomplete='off';input.placeholder='Fine-grained token';
+  box.append(input);
+  option('连接',async()=>{credential=input.value.trim();input.value='';await connect();});
+};
+$('modal').oncancel=e=>{if($('close').disabled)e.preventDefault();};
+$('modal').onclose=()=>$('options').replaceChildren();
+library.onchange=async()=>{
+  const type=library.value[0],id=library.value.slice(1);
+  try {
+    if(type==='p' && remote.has(id) && !docs.has(id)) {
+      const existing=await readDraft(id);
+      docs.set(id,existing);
+      if(!confirm('云端已有草稿。继续载入公开版本？取消将打开草稿。')) return openDoc(existing);
+    } else if(type==='p' && docs.has(id)) {
+      if(!confirm('该文章有本地副本。用线上正文替换本地副本？')) return menu();
+    }
+    const doc=type==='p'?await editPost(articles.get(id)):type==='r'?await readDraft(id):docs.get(id);
+    if(type==='p')doc.sha=docs.get(id)?.sha;
+    openDoc(doc);await persist(doc);
+  }catch(e){fail(e);menu();}
+};
+$('new').onclick=create;
+for (const el of [editor,$('title'),$('folder')]) el.oninput=changed;
+$('toggle').onclick=e=>e.target.textContent=document.querySelector('main').classList.toggle('read')?'编辑':'预览';
+editor.onscroll=()=>preview.scrollTop=editor.scrollTop/Math.max(1,editor.scrollHeight-editor.clientHeight)*(preview.scrollHeight-preview.clientHeight);
+$('history').onclick=async()=>{
+  if(!connected)return status('连接 GitHub 后可恢复历史版本');
+  const d=current,box=modal('私有版本 · 选择后恢复为草稿');
+  box.textContent='正在读取…';
+  try {
+    const commits=await api(draftsRepo+'/commits?path='+draftPath(d.id));
+    box.textContent=commits.length?'':'暂无已同步版本';
+    for (const c of commits) option(new Date(c.commit.author.date).toLocaleString()+' · '+c.commit.message,async()=>{
+      const old=await readDraft(d.id,c.sha);
+      const latest=await readDraft(d.id);
+      openDoc({...old,sha:latest.sha,base:d.base||latest.base});
+      changed();
+    });
+  }catch(e){box.textContent=e.message;}
+};
+$('export').onclick=()=>{
+  const link=document.createElement('a');
+  let text=current.legacy?current.body:'# '+current.title+'\n\n'+current.body;
+  for (const [path,data] of Object.entries(current.images)) text=text.replaceAll(path,data);
+  link.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+  link.download=(current.title||'draft')+(current.legacy?'.html':'.md');
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+};
+function insert(file) {
+  if (!file || !/^image\/(png|jpeg|webp|gif)$/.test(file.type))return status('请选择 PNG、JPEG、WebP 或 GIF');
+  const d=current,reader=new FileReader();
+  reader.onload=()=>{
+    if (current!==d) return;
+    const path='images/studio/'+crypto.randomUUID()+'.'+file.type.split('/')[1];
+    d.images[path]=reader.result;
+    editor.setRangeText(d.legacy?'<figure><img src="'+path+'" alt=""></figure>':'![图片]('+path+')',editor.selectionStart,editor.selectionEnd,'end');
+    changed();
+  };
+  reader.readAsDataURL(file);
+}
+$('image').onclick=()=>$('file').click();
+$('file').onchange=e=>{insert(e.target.files[0]);e.target.value='';};
+for(const name of ['paste','drop']) editor.addEventListener(name,e=>{
+  const file=(e.clipboardData||e.dataTransfer).files[0];
+  if(file){e.preventDefault();insert(file);}
+});
+editor.ondragover=e=>e.preventDefault();
+$('publish').onclick=()=>{
+  const d=current;
+  const box=modal('发布到公开网站？');
+  box.textContent='《'+d.title+'》的正文、源码及引用图片将公开。GitHub Pages 构建完成后生效。';
+  option('确认发布',async()=>{
+    if (busy)throw Error('正在同步，请稍后再发布');
+    busy=true;clearTimeout(timer);
+    try {
+      $('close').disabled=true;
+      box.firstChild.textContent='正在提交…';
+      const result=await publish(structuredClone(d));
+      articles=posts(result.html);
+      d.base=(await editPost(articles.get(d.id))).base;
+      d.dirty=true;
+      await persist(d);menu();
+      $('publish').textContent='更新发布';
+      $('result').href='https://github.com/Crucifixion-Fxl/Archive/commit/'+result.sha;
+      $('result').textContent='已提交 · 查看构建';
+    } finally {$('close').disabled=false;busy=false;timer=setTimeout(sync,500);}
+  });
+};
+async function start() {
+  const open=indexedDB.open('archive-writing',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('drafts',{keyPath:'id'});
+  db=await request(open);
+  for(const doc of await request(db.transaction('drafts').objectStore('drafts').getAll()))docs.set(doc.id,doc);
+  const last=docs.get(localStorage.getItem('last-writing'));
+  if(last)openDoc(last);else create();
+  articles=posts(await (await fetch('../archive.html',{cache:'no-store'})).text());
+  menu();
+  if(local)await connect();
+  window.addEventListener('online',sync);
+}
+start().catch(e=>{if(!current)create();fail(e);});

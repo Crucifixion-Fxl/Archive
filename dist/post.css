@@ -1,0 +1,7 @@
+[data-article-body] :is(pre,table,math[display=block]) {max-width:100%;overflow:auto;display:block}
+[data-article-body] pre {background:var(--card);padding:16px;border-radius:8px}
+[data-article-body] :is(td,th) {padding:6px 12px;border:1px solid var(--rule)}
+[data-article-body] img {max-width:100%;height:auto}
+[data-article-body] .hljs-keyword,[data-article-body] .hljs-built_in {color:#a05fc0}
+[data-article-body] .hljs-string,[data-article-body] .hljs-number {color:#348774}
+[data-article-body] .hljs-comment {color:var(--muted)}

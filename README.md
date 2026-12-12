@@ -32,3 +32,29 @@ Run `python3 scripts/build-quiet-library.py` to update the local notebook from t
 The desktop notebook uses [Quiet at revision 980dafa](https://github.com/s1dashu/quiet-md/tree/980dafa5964b445aec9c488d0e699a9bfab3f9bf). The static distribution includes its browser runtime, fonts and [third-party notices](dist/quiet/licenses/Archive.txt). Archive uses Lucide replacements for upstream icons with separate distribution terms.
 
 To rebuild the runtime, install the versions listed in [the build script](scripts/build-quiet-runtime.sh) and run `bash scripts/build-quiet-runtime.sh`. Editing website content only requires the Python library build above.
+
+## Writing Studio
+
+Open `/Archive/studio/` or the pen in the notebook. New posts use Markdown.
+The editor preserves the HTML source of older illustrated articles. The title
+is a separate field. Paste or drop local PNG, JPEG, WebP or GIF files. For a
+Mac with the owner's GitHub CLI already signed in, run `./Studio.command`.
+This starts a loopback-only editor at http://127.0.0.1:43871/studio/.
+Close the terminal to stop it. Only use this on your own computer.
+
+On Pages, local writing needs no sign-in. For sync, select 连接 GitHub on a
+trusted device and use a short-lived fine-grained token restricted to Archive
+and Archive-drafts with Contents read/write. It is held in memory until the
+page closes, reloads or disconnects. Anyone can open the editor. Repository
+permissions control private drafts and publishing. Browser storage remains
+after disconnecting. Avoid shared devices.
+
+IndexedDB saves on input. After four idle seconds the connected editor backs
+up to the private Archive-drafts repository, including referenced images
+(about 6 MB total per draft). Wait for the sync status before switching
+devices. Reconnect to refresh. History restores a version as an editable
+draft. Export first to preserve conflicting edits. Publishing commits the
+selected article and referenced images to Archive/main after confirmation.
+The existing Pages workflow rebuilds Quiet. Check Actions before sharing.
+Source Markdown is public after publishing. The editor stops before the
+archive reaches the GitHub Contents API inline file limit of 1 MB.

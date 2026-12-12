@@ -34,7 +34,10 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=6">
+  <link rel="stylesheet" href="reader.css?v=7">
+  <link rel="stylesheet" href="drawer.css">
+  <link rel="stylesheet" href="post.css">
+  <script defer src="drawer.js"></script>
   <script defer src="highlights.js"></script>
 </head>
 <body id="top">
@@ -57,6 +60,7 @@
           <span class="appearance-icon" aria-hidden="true"></span>Theme
           <span data-appearance-value aria-hidden="true">Light</span>
         </button>
+        <a href="studio/">Writing Studio</a>
         <a href="./quiet/"><span class="notebook-icon" aria-hidden="true"></span>Open notebook</a>
       </div>
     </header>
@@ -823,25 +827,11 @@
     }
     const menuToggle = document.querySelector('.menu-toggle');
     const compactLayout = window.matchMedia('(max-width:760px)');
-    menuToggle.addEventListener('click', () => {
-      const open = menuToggle.getAttribute('aria-expanded') === 'true';
-      menuToggle.setAttribute('aria-expanded', String(!open));
-      if (!open) tabs.find(tab => tab.getAttribute('aria-selected') === 'true').focus();
-    });
     document.addEventListener('keydown', event => {
       if (event.key === 'Tab') document.documentElement.classList.add('keyboard-navigation');
     });
     document.addEventListener('pointerdown', event => {
       document.documentElement.classList.remove('keyboard-navigation');
-      if (!event.target.closest('.site-sidebar') && menuToggle.getAttribute('aria-expanded') === 'true') {
-        menuToggle.setAttribute('aria-expanded', 'false');
-      }
-    });
-    document.querySelector('.site-sidebar').addEventListener('keydown', event => {
-      if (event.key === 'Escape' && compactLayout.matches) {
-        menuToggle.setAttribute('aria-expanded', 'false');
-        menuToggle.focus();
-      }
     });
     tabs.forEach((tab, index) => {
       tab.addEventListener('click', () => {

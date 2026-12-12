@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../favicon.svg">
+<title>Writing Studio · Archive</title>
+<link rel="stylesheet" href="../reader.css">
+<link rel="stylesheet" href="../post.css">
+<link rel="stylesheet" href="studio.css">
+<header>
+<a href="../archive.html#writing">Archive</a><span class="crumb">/　Writing Studio</span>
+<div class="space"></div>
+<button id="connect">连接 GitHub</button><button id="new">＋ 新建</button>
+<button id="publish" class="primary" disabled>发布</button>
+</header>
+<nav>
+<select id="library" aria-label="文章与草稿"></select>
+<select id="folder" aria-label="分类">
+<option value="systems-notes">Systems notes</option><option value="camera-studies">Camera studies</option>
+<option value="website-notes">Website notes</option><option value="design">Design</option>
+<option value="photography">Photography</option></select>
+<div class="space"></div>
+<button id="history">历史</button><button id="image">插图</button><input type="file" hidden id="file" accept="image/png,image/jpeg,image/webp,image/gif">
+<button id="export">导出</button><button id="toggle">预览</button>
+</nav>
+<input id="title" placeholder="文章标题" aria-label="文章标题" maxlength="120">
+<main>
+<section><label for="text" id="mode">MARKDOWN</label>
+<textarea id="text" placeholder="从这里开始写作…&#10;&#10;## 小节标题&#10;&#10;输入 $E=mc^2$，或粘贴图片。" spellcheck="false"></textarea></section>
+<section class="reader-detail"><label>实时预览</label><article><div data-article-body id="preview"></div></article></section>
+</main>
+<footer><span id="status" role="status"></span><a id="result" target="_blank" rel="noopener"></a><div class="space"></div><span id="count"></span></footer>
+<dialog id="modal"><button id="close" aria-label="关闭">×</button><h2 id="caption"></h2><div id="options"></div></dialog>
+<script src="vendor/marked.min.js"></script><script src="vendor/purify.min.js"></script>
+<script src="vendor/katex.min.js"></script><script src="vendor/highlight.min.js"></script>
+<script src="github.js"></script><script src="posts.js"></script><script src="studio.js"></script>
+</html>

@@ -84,6 +84,9 @@ def figure_image(node, width=None):
 def render(node):
     """Quiet's rich document format has native headings, links, pictures and LaTeX."""
     tag = node.tag
+    if tag == "img":
+        return '<img src="{}" width="690" caption="{}" align="center"/>'.format(
+            escape(image_src(node)), escape(node.get("alt", "")))
     if tag == "figure":
         return figure_image(node)
     if tag == "math":
