@@ -1,16 +1,34 @@
-.outline-toggle {display:none}
-#directory {margin:0; width:min(88vw,365px); max-width:none; height:100dvh; max-height:100dvh;
+.outline-toggle,.home-appearance {display:none}
+[data-toggle-appearance] .appearance-icon {background:none; border:0; width:19px; height:19px}
+[data-toggle-appearance][aria-pressed] .appearance-icon {transform:none}
+.appearance-icon svg {display:block; width:100%; height:100%}
+.appearance-icon :is(.moon,.sun) {transform-origin:center}
+:root[data-scheme="dark"] .moon,:root:not([data-scheme="dark"]) .sun {opacity:0; transform:rotate(-65deg) scale(.4)}
+@media(prefers-reduced-motion:no-preference) {
+  .appearance-icon :is(.moon,.sun) {transition:opacity .18s,transform .28s ease}
+  .site-sidebar,body,#directory,.reading-tools {transition:background-color .2s,color .2s}
+  #directory[open] {animation:reveal .19s ease-out}
+  @keyframes reveal {from {transform:translateX(-100%)}}
+}
+#directory {margin:0; width:min(77vw,290px); max-width:none; height:100dvh; max-height:100dvh;
   border:0; background:var(--paper); color:var(--ink); padding:12px 16px max(16px,env(safe-area-inset-bottom));}
 #directory[open] {display:flex; flex-direction:column; gap:8px}
 #directory::backdrop {background:#1117}
-#directory header {display:flex; align-items:center; justify-content:space-between}
+#directory header {padding-left:10px; border-bottom:1px solid var(--rule); padding-bottom:6px; display:flex; align-items:center; justify-content:space-between}
 #directory button {display:block; text-align:left; width:100%; min-height:44px; padding:9px 10px; line-height:1.45; font-size:15px; border-radius:7px; overflow-wrap:anywhere}
 #directory button:hover {background:var(--hover)}
 #directory header button {width:44px; text-align:center; font-size:22px}
 #directory input {font:inherit; font-size:16px; color:inherit; background:var(--card); padding:10px; border:1px solid var(--rule); border-radius:8px; width:100%}
 #directory .results {overflow:auto; overscroll-behavior:contain}
-#directory small {display:block; color:var(--muted); padding:16px 10px 6px; border-top:1px solid var(--rule); margin-top:8px}
+#directory.outline {width:min(88vw,365px)}
+#directory:not(.outline) .results button {display:flex; align-items:center; gap:12px; min-height:48px; padding-inline:12px; font-size:16px}
+#directory .results button[aria-current] {background:var(--card); font-weight:600}
+#directory .results button[aria-current]::after {content:""; margin-left:auto; border-radius:50%; width:6px; height:6px; background:currentColor}
 @media(max-width:760px) {
+  .site-heading .home-appearance,.reading-tools .reader-appearance {display:grid; place-items:center; width:42px; height:42px; flex:none; border-radius:50%; margin-left:auto; margin-right:-8px}
+  .site-heading .home-appearance:active,.reading-tools .reader-appearance:active {background:var(--hover)}
+  .site-heading .notebook-emblem {display:none}
+  .site-heading h1 {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .site-heading .menu-toggle {order:-1; margin:0 5px 0 -8px; min-height:40px}
   .site-sidebar :is(.sidebar-tools,[role=tablist]) {display:none!important}
   .reading-tools .outline-toggle {display:block;white-space:nowrap}
@@ -20,4 +38,12 @@
   .reading-tools {flex-wrap:wrap}
   .reading-tools .mark-actions:has(button:disabled + button:disabled) {display:none}
   .reader-appearance {margin-left:auto}
+}
+@media(max-width:760px) {
+  .site-sidebar {padding-block:5px}
+  .site-heading .menu-toggle::before,.outline-toggle::before {
+    content:""; display:inline-block; width:14px; height:1.5px;
+    margin-right:7px; vertical-align:middle; background:currentColor;
+    box-shadow:0 -4.5px currentColor,0 4.5px currentColor;
+  }
 }
