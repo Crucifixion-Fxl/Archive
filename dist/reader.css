@@ -343,34 +343,25 @@ button:disabled { cursor:default; }
 }
 .photo-name { flex:none; margin-top:7px; font-size:16px; line-height:1.35; font-weight:600; overflow-wrap:anywhere; }
 .photo-tile:hover .photo-name,.photo-tile:focus-visible .photo-name { text-decoration:underline; }
-.photo-tile time,#photo-stage time,.photo-credit { color:var(--muted); font-size:13px; line-height:1.45; }
-.photo-tile time { margin-top:2px; flex:none; }
+.album-count,#photo-stage time,.photo-credit { color:var(--muted); font-size:13px; line-height:1.45; }
+.album-count { margin-top:2px; flex:none; }
 #photo-index .pagination { margin:0 auto; }
 #photo-viewer { grid-template-rows:auto minmax(0,1fr); gap:clamp(6px,2vh,18px); }
-.photo-toolbar,.photo-switcher { display:flex; align-items:center; }
-.photo-toolbar { justify-content:space-between; gap:12px; }
-.photo-toolbar a,.photo-switcher button { display:inline-flex; align-items:center; min-height:36px; border-radius:6px; }
-#photo-back { gap:6px; text-decoration:none; font-size:15px; }
+.photo-toolbar { display:flex; align-items:center; gap:16px; }
+#photo-back { display:inline-flex; align-items:center; min-height:36px; gap:6px; text-decoration:none; font-size:15px; color:var(--muted); }
 #photo-back:hover { text-decoration:underline; }
-#photo-back span,.photo-switcher button { font-size:22px; line-height:1; }
-.photo-switcher { gap:4px; }
-.photo-switcher button { justify-content:center; min-width:36px; }
-.photo-switcher button:enabled:hover { background:var(--hover); }
-.photo-switcher button:disabled { color:var(--disabled); }
-.photo-position { min-width:5ch; color:var(--muted); text-align:center; font-size:13px; font-variant-numeric:tabular-nums; }
-html:not(.keyboard-navigation) #photo-viewer:focus { outline:none; }
-#photo-stage { min-width:0; min-height:0; }
-#photo-stage figure {
-  display:flex; flex-direction:column; align-items:center; justify-content:center; row-gap:10px;
-  height:100%; min-height:0; margin:0;
-}
-#photo-stage img { display:block; width:auto; max-width:100%; height:auto; min-height:0; object-fit:contain; }
-#photo-stage figcaption { display:grid; flex:none; justify-items:center; gap:2px; text-align:center; }
+#photo-back span { font-size:22px; line-height:1; }
+.album-title { font-size:17px; }
+html:not(.keyboard-navigation) #photo-stage:focus { outline:none; }
+#photo-stage { min-width:0; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+#photo-stage figure { display:grid; gap:10px; margin:0 auto 32px; max-width:920px; }
+#photo-stage img { display:block; width:100%; height:auto; border-radius:6px; }
+#photo-stage figcaption { display:grid; justify-items:center; gap:2px; text-align:center; }
 #photo-stage figcaption strong { font-size:17px; line-height:1.35; font-weight:600; }
 @container photography (max-width:520px) {
   #photography-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .photo-name { font-size:14px; }
-  .photo-tile time { font-size:12px; }
+  .album-count { font-size:12px; }
 }
 @container photography (max-width:520px) and (min-height:400px) {
   #photography-list:has(> li:nth-child(2):last-child),#photography-list:has(> li:only-child) { grid-template-columns:minmax(0,1fr); }
@@ -379,7 +370,7 @@ html:not(.keyboard-navigation) #photo-viewer:focus { outline:none; }
   #photo-index { gap:7px; }
   .photo-index-header .sample-note { margin-top:2px; font-size:12px; }
   .photo-name { margin-top:4px; font-size:14px; }
-  .photo-tile time { display:none; }
+
   #photo-viewer { gap:4px; }
   #photo-stage figure { row-gap:5px; }
   #photo-stage figcaption { gap:0; }
@@ -449,10 +440,8 @@ html:not(.keyboard-navigation) [data-article-body]:focus { outline:none; }
   #photo-index .sample-note { margin-top:0; }
   #photo-viewer { display:block; }
   #photo-viewer .photo-toolbar { display:none; }
-  #photo-stage { height:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:none; }
-  #photo-stage figure { height:auto; justify-content:flex-start; padding-bottom:28px; }
-  #photo-stage figure:last-child { min-height:100%; }
-  #photo-stage img { width:100%; flex:none; border-radius:6px; }
+  #photo-stage { height:100%; scrollbar-width:none; }
+  #photo-stage figure { margin-bottom:26px; }
   #photo-stage figcaption { gap:4px; }
   #photo-stage figcaption strong { font-size:16px; }
   #photo-stage .photo-credit { font-size:12px; }

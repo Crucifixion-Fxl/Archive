@@ -1,4 +1,4 @@
-// The inert figure in each entry is the shared source for its tile and full-size view.
+// Each template holds one album. Its first figure supplies the cover.
 function createPhotoGallery(panel, navigate) {
   const index = panel.querySelector('#photo-index');
   const list = panel.querySelector('#photography-list');
@@ -6,10 +6,7 @@ function createPhotoGallery(panel, navigate) {
   const viewer = panel.querySelector('#photo-viewer');
   const stage = panel.querySelector('#photo-stage');
   const back = panel.querySelector('#photo-back');
-  const previous = panel.querySelector('[data-photo-step="-1"]');
-  const next = panel.querySelector('[data-photo-step="1"]');
   const pageSize = Math.max(1, Number(list.dataset.pageSize) || 5);
-  const mobile = matchMedia('(max-width:760px)');
   let page = 1;
   let selected = -1;
 
@@ -25,9 +22,11 @@ function createPhotoGallery(panel, navigate) {
     return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
   }
 
-  const photos = Array.from(list.children, (item, position) => {
-    const figure = item.querySelector('template').content.querySelector('figure');
-    const title = figure.querySelector('figcaption strong').textContent;
+  const albums = Array.from(list.children, (item, position) => {
+    const content = item.querySelector('template').content;
+    const figure = content.querySelector('figure');
+    const coverTitle = figure.querySelector('figcaption strong').textContent;
+    const title = item.dataset.albumTitle || coverTitle;
     const link = document.createElement('a');
     link.className = 'photo-tile';
     link.href = photoRoute(Math.floor(position / pageSize) + 1, item.dataset.entryId);
@@ -36,65 +35,28 @@ function createPhotoGallery(panel, navigate) {
     thumbnail.decoding = 'async';
     const name = document.createElement('strong');
     name.className = 'photo-name';
-    name.textContent = title;
+    name.textContent = coverTitle;
     if (figure.dataset.thumbnail) link.append(thumbnail);
     link.append(name);
-    const date = figure.querySelector('time');
-    if (date) link.append(date.cloneNode(true));
+    const count = content.querySelectorAll('figure').length;
+    const meta = document.createElement('span');
+    meta.className = 'album-count';
+    meta.textContent = count + (count === 1 ? ' photo' : ' photos');
+    link.append(meta);
     link.addEventListener('click', event => {
       if (!normalClick(event)) return;
       event.preventDefault();
       navigate(link.hash, false, { photoIndex:indexRoute(page) });
     });
     item.append(link);
-    return { item, figure, title, link, thumbnail };
+    return { item, content, figure, title, link, thumbnail };
   });
-  const pages = Math.max(1, Math.ceil(photos.length / pageSize));
-  list.style.setProperty('--photo-columns', Math.min(3, Math.max(2, photos.length)));
-
-  function placePhoto() {
-    if (mobile.matches) {
-      if (!stage.hasAttribute('data-feed')) {
-        stage.replaceChildren(...photos.map(({figure}) => {
-          const copy = figure.cloneNode(true);
-          copy.querySelector('img').loading = 'lazy';
-          return copy;
-        }));
-        stage.setAttribute('data-feed', '');
-      }
-      const target = stage.children[selected];
-      stage.scrollTop += target.getBoundingClientRect().top - stage.getBoundingClientRect().top;
-    } else {
-      stage.removeAttribute('data-feed');
-      stage.replaceChildren(photos[selected].figure.cloneNode(true));
-    }
-  }
-
-  function updateControls() {
-    back.href = indexRoute(page);
-    previous.disabled = selected === 0;
-    next.disabled = selected === photos.length - 1;
-    viewer.querySelector('.photo-position').textContent = (selected + 1) + ' / ' + photos.length;
-  }
-
-  mobile.addEventListener('change', () => {
-    if (selected >= 0 && !panel.hidden) placePhoto();
-  });
-  stage.addEventListener('scroll', () => {
-    if (!mobile.matches || selected < 0 || panel.hidden) return;
-    const top = stage.getBoundingClientRect().top + Math.min(120, stage.clientHeight * .25);
-    const position = Array.from(stage.children).findIndex(el => el.getBoundingClientRect().bottom > top);
-    if (position < 0 || position === selected) return;
-    selected = position;
-    page = Math.floor(selected / pageSize) + 1;
-    updateControls();
-    history.replaceState(history.state, '', photos[selected].link.hash);
-    panel.dispatchEvent(new Event('photochange'));
-  });
+  const pages = Math.max(1, Math.ceil(albums.length / pageSize));
+  list.style.setProperty('--photo-columns', Math.min(3, Math.max(2, albums.length)));
 
   function show(requestedPage, slug) {
     const last = selected;
-    selected = photos.findIndex(photo => photo.item.dataset.entryId === slug);
+    selected = albums.findIndex(photo => photo.item.dataset.entryId === slug);
     page = selected >= 0 ? Math.floor(selected / pageSize) + 1 :
       Math.min(pages, Math.max(1, Number.isSafeInteger(requestedPage) ? requestedPage : 1));
     const viewing = selected >= 0;
@@ -102,17 +64,28 @@ function createPhotoGallery(panel, navigate) {
     viewer.hidden = !viewing;
 
     if (viewing) {
-      if (last !== selected || !stage.firstElementChild || mobile.matches !== stage.hasAttribute('data-feed')) placePhoto();
-      updateControls();
+      back.href = indexRoute(page);
+      const album = albums[selected];
+      viewer.setAttribute('aria-label', album.title);
+      viewer.querySelector('.album-title').textContent = album.title;
+      if (last !== selected || !stage.firstElementChild) {
+        const feed = album.content.cloneNode(true);
+        feed.querySelector('figcaption strong').remove();
+        feed.querySelectorAll('img').forEach((image, i) => {
+          image.loading = i > 1 ? 'lazy' : 'eager';
+          image.decoding = 'async';
+        });
+        stage.replaceChildren(feed);
+        stage.scrollTop = 0;
+      }
       if (!viewer.contains(document.activeElement) || document.activeElement.disabled) {
-        viewer.focus({ preventScroll:true });
+        stage.focus({ preventScroll:true });
       }
       return;
     }
 
-    stage.removeAttribute('data-feed');
     stage.replaceChildren();
-    photos.forEach(({ item, thumbnail, figure }, position) => {
+    albums.forEach(({ item, thumbnail, figure }, position) => {
       item.hidden = Math.floor(position / pageSize) + 1 !== page;
       if (!item.hidden && figure.dataset.thumbnail && !thumbnail.hasAttribute('src')) {
         thumbnail.src = figure.dataset.thumbnail;
@@ -122,12 +95,7 @@ function createPhotoGallery(panel, navigate) {
     pager.querySelector('[data-page-step="-1"]').disabled = page === 1;
     pager.querySelector('[data-page-step="1"]').disabled = page === pages;
     pager.querySelector('.page-status').textContent = 'Page ' + page + ' of ' + pages;
-    if (last >= 0 && !photos[last].item.hidden) photos[last].link.focus({ preventScroll:true });
-  }
-
-  function step(direction) {
-    const target = photos[selected + direction];
-    if (target) navigate(target.link.hash, true, history.state);
+    if (last >= 0 && !albums[last].item.hidden) albums[last].link.focus({ preventScroll:true });
   }
 
   function returnToIndex() {
@@ -146,20 +114,14 @@ function createPhotoGallery(panel, navigate) {
     event.preventDefault();
     returnToIndex();
   });
-  previous.addEventListener('click', () => step(-1));
-  next.addEventListener('click', () => step(1));
   viewer.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (!['Escape', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-    event.preventDefault();
     if (event.key === 'Escape') returnToIndex();
-    else step(event.key === 'ArrowLeft' ? -1 : 1);
   });
 
   return {
     show,
     get page() { return page; },
-    get route() { return selected >= 0 ? photos[selected].link.hash : indexRoute(page); },
-    get title() { return photos[selected]?.title; }
+    get route() { return selected >= 0 ? albums[selected].link.hash : indexRoute(page); },
+    get title() { return albums[selected]?.title; }
   };
 }
