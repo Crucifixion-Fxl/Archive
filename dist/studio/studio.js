@@ -3,6 +3,8 @@ const editor = $('text'), preview = $('preview'), library = $('library');
 const docs = new Map(), remote = new Map();
 const remoteVersions=new Map();
 let connecting=false;
+let draftSync=false;
+let draftNotice='';
 let articles = new Map(), current, db, connected=false, timer, drawing, busy=false;
 const status = msg => $('status').textContent = msg;
 const fail = err => status(err.status===409 || err.status===422 ? '版本冲突，已保留本地修改。请先导出，再从历史恢复云端版本。' : err.message);
@@ -68,12 +70,12 @@ function changed() {
     renderTree();
   }
   status('保存中…');
-  persist(d).then(()=>{if(current===d)status(connected?'已保存到本机 · 等待同步':'已保存到本机');}).catch(fail);
+  persist(d).then(()=>{if(current===d)status(draftSync?'已保存到本机 · 等待同步':'已保存到本机');}).catch(fail);
   clearTimeout(timer);
-  if (connected) timer=setTimeout(sync,4000);
+  if (draftSync) timer=setTimeout(sync,4000);
 }
 async function sync() {
-  if (!connected || busy) return;
+  if (!draftSync || busy) return;
   busy=true;
   const started=Date.now();
   try {
@@ -88,16 +90,42 @@ async function sync() {
       await persist(d);
       if (current===d && !d.dirty) status('✓ 已同步至私有仓库');
     }
-  } catch(e) {fail(e);}
-  finally {busy=false;if(connected && Array.from(docs.values()).some(d=>d.dirty && d.updated>started))timer=setTimeout(sync,4000);}
+  } catch(e) {
+    if(e.status===403 || e.status===404)disableDraftSync(e);
+    else fail(e);
+  }
+  finally {busy=false;if(draftSync && Array.from(docs.values()).some(d=>d.dirty && d.updated>started))timer=setTimeout(sync,4000);}
 }
-async function connect() {
+function disableDraftSync(error){
+  draftSync=false;
+  draftNotice='未启用云端草稿，修改仅保存在本机。'+error.message;
+  remote.clear();
+  remoteVersions.clear();
+  menu();
+  status(draftNotice);
+}
+async function connect(){
   if(connecting || busy)return;
   connecting=true;
+  draftNotice='';
+  draftSync=false;
+  remote.clear();
+  remoteVersions.clear();
   try {
-    if (!(await api(draftsRepo)).private) throw Error('无法确认私有仓库');
+    articles=posts(decode((await api('Archive/contents/dist/archive.html')).content));
+    connected=true;
+    $('connect').textContent=local?'GitHub ✓':'断开 GitHub';
+    menu();
+    // Publishing only needs Archive. Private backup has separate permissions.
+    if (!(await api(draftsRepo)).private) throw Error('未确认草稿仓库为私有。');
     let list=[];
-    try {list=await api(draftsRepo+'/contents/drafts');}catch(e){if(e.status!==404)throw e;}
+    if(local){
+      try {list=await api(draftsRepo+'/contents/drafts');}catch(e){if(e.status!==404)throw e;}
+    } else {
+      const root=await api(draftsRepo+'/contents');
+      if(root.some(entry=>entry.type==='dir' && entry.name==='drafts'))
+        list=await api(draftsRepo+'/contents/drafts');
+    }
     for(const file of list) if (/^[a-z0-9-]+\.json$/.test(file.name)) {
       const id=file.name.slice(0,-5);
       remote.set(id,id);
@@ -112,21 +140,28 @@ async function connect() {
         }
       }
     }
-    articles=posts(decode((await api('Archive/contents/dist/archive.html')).content));
-    connected=true;
-    $('connect').textContent=local?'GitHub ✓':'断开 GitHub';
+    draftSync=true;
     status('已连接 · 私有草稿');
     menu();
     await sync();
     for (const [id] of remote) {
-      if (!connected) break;
+      if (!draftSync) break;
       if (!docs.has(id)) {
         const doc=await readDraft(id);
         remote.set(id,doc.title||'未命名草稿');
         menu();
       }
     }
-  } catch(e) {if(!connected)credential='';fail(e);}
+  } catch(e) {
+    if(connected && e.status!==401)disableDraftSync(e);
+    else {
+      connected=false;
+      draftSync=false;
+      credential='';
+      $('connect').textContent='连接 GitHub';
+      fail(e);
+    }
+  }
   finally {connecting=false;}
 }
 function modal(title) {
@@ -138,7 +173,7 @@ function modal(title) {
 function option(text,action) {
   const b=document.createElement('button');
   b.textContent=text;
-  b.onclick=async()=>{b.disabled=true;try{await action();$('modal').close();}catch(e){fail(e);$('modal').close();}};
+  b.onclick=async()=>{b.disabled=true;try{await action();if(b.isConnected)$('modal').close();}catch(e){fail(e);$('modal').close();}};
   $('options').append(b);
   return b;
 }
@@ -147,7 +182,7 @@ $('connect').onclick=()=>{
   if(connecting || busy)return status('正在同步，请稍后重试');
   if (local) return connect();
   if (connected) {
-    credential='';remoteVersions.clear();remote.clear();menu();connected=false;
+    credential='';remoteVersions.clear();remote.clear();menu();connected=false;draftSync=false;draftNotice='';
     $('connect').textContent='连接 GitHub';status('已断开，本机草稿仍保留');return;
   }
   requestConnection(false);
@@ -156,7 +191,7 @@ function requestConnection(forPublish){
   const box=modal(forPublish?'发布前连接 GitHub':'连接 GitHub');
   const original=current;
   box.textContent=local?'使用这台 Mac 上的 GitHub 登录连接工作台。':
-    '仅站主可发布。请使用仅限 Archive 和 Archive-drafts 的细粒度令牌，授予 Contents 读写权限。令牌仅在本页内存中使用。连接后会同步到私有草稿仓库。';
+    '发布需要 Archive 的 Contents 读写权限。如需同步草稿，请同时选择私有仓库 Archive-drafts。令牌仅在本页内存中使用。';
   const input=document.createElement('input');
   if(!local){
     const link=document.createElement('a');
@@ -184,7 +219,13 @@ function requestConnection(forPublish){
     try {await connect();}
     finally {submit.disabled=$('close').disabled=false;}
     if(!connected){hint.textContent='连接失败。'+$('status').textContent;return;}
-    if(!forPublish){$('modal').close();return;}
+    if(!forPublish){
+      if(draftNotice){
+        box.textContent='已读取 Archive。'+draftNotice;
+        option('知道了',()=>{});
+      }else $('modal').close();
+      return;
+    }
     if(current!==original){
       box.textContent='已载入更新的云端草稿，请检查内容后再发布。';
       return;
@@ -222,7 +263,7 @@ for (const el of [editor,$('title'),$('folder')]) el.oninput=changed;
 initWorkspace();
 editor.onscroll=()=>preview.scrollTop=editor.scrollTop/Math.max(1,editor.scrollHeight-editor.clientHeight)*(preview.scrollHeight-preview.clientHeight);
 $('history').onclick=async()=>{
-  if(!connected)return status('连接 GitHub 后可恢复历史版本');
+  if(!draftSync)return status('恢复历史版本需要连接 Archive-drafts');
   const d=current,box=modal('私有版本 · 选择后恢复为草稿');
   box.textContent='正在读取…';
   try {
@@ -275,6 +316,11 @@ function confirmPublish(){
   const d=current;
   const box=modal(articles.has(d.id)?'更新已发布文章？':'发布到公开网站？');
   box.textContent='《'+d.title+'》的正文、源码及引用图片将公开。GitHub Pages 构建完成后生效。';
+  if(draftNotice){
+    const note=document.createElement('small');
+    note.textContent=draftNotice;
+    box.append(note);
+  }
   option('确认发布',async()=>{
     if (busy)throw Error('正在同步，请稍后再发布');
     busy=true;clearTimeout(timer);
@@ -291,9 +337,16 @@ function confirmPublish(){
       $('result').textContent='已提交 · 查看构建';
     } catch(e) {
       if(!local && e.status===401){
-        credential='';connected=false;
+        credential='';connected=false;draftSync=false;
         $('connect').textContent='连接 GitHub';
         throw Error('登录已失效，请再次点击发布并连接 GitHub。');
+      }
+      if(e.status===403 || e.status===404){
+        status(e.message);
+        $('caption').textContent='发布失败';
+        box.textContent=e.message+' 稿件已保留。';
+        option('关闭',()=>{});
+        return;
       }
       throw e;
     } finally {$('close').disabled=false;busy=false;timer=setTimeout(sync,500);}
@@ -364,7 +417,7 @@ function confirmRemoval(value){
     option('知道了',()=>{});
     return;
   }
-  if((published||sha||value[0]==='r')&&!connected){
+  if(published?!connected:((sha||value[0]==='r')&&!draftSync)){
     box.append(' 请先连接 GitHub，再确认删除。');
     option('知道了',()=>{});
     return;

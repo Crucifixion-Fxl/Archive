@@ -33,9 +33,11 @@ Mac with the owner's GitHub CLI already signed in, run `./Studio.command`.
 This starts a loopback-only editor at http://127.0.0.1:43871/studio/.
 Close the terminal to stop it. Only use this on your own computer.
 
-On Pages, local writing needs no sign-in. For sync, select 连接 GitHub on a
-trusted device and use a short-lived fine-grained token restricted to Archive
-and Archive-drafts with Contents read/write. It is held in memory until the
+On Pages, local writing needs no sign-in. To publish, select 连接 GitHub on a
+trusted device and use a short-lived fine-grained token with Contents
+read/write on Archive. Include Archive-drafts for private draft sync. If the
+private repository is unavailable, drafts stay local and you can still
+confirm publication. It is held in memory until the
 page closes, reloads or disconnects. Anyone can open the editor. Repository
 permissions control private drafts and publishing. Browser storage remains
 after disconnecting. Avoid shared devices.

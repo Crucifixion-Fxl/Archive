@@ -15,7 +15,17 @@ async function api(path, method='GET', body) {
   const headers = local ? {'X-Studio':'1'} : {Authorization:'Bearer '+credential};
   const res = await fetch(base+path,{method,headers,body:JSON.stringify(body),cache:'no-store',redirect:'error'});
   const value = await res.json();
-  if (!res.ok) throw Object.assign(new Error(res.status+' '+value.message), {status:res.status});
+  if (!res.ok) {
+    const repo = path.split('/')[0];
+    const operation = method==='GET'?'读取':'写入';
+    let reason = value.message;
+    if (res.status===401) reason='令牌无效或已过期，请重新连接 GitHub。';
+    if (res.status===404 || res.status===403) {
+      reason = '请确认资源存在，令牌的 Resource owner 为 Crucifixion-Fxl，已选择 '+repo+'，Contents 权限为 Read and write。';
+      if (res.status===403 && res.headers.get('x-ratelimit-remaining')==='0') reason='GitHub 请求额度已用完，请稍后重试。';
+    }
+    throw Object.assign(new Error(operation+' '+path.split('?')[0]+' 失败（'+res.status+'）。'+reason),{status:res.status,repo});
+  }
   return value;
 }
 const draftPath = id => 'drafts/'+id+'.json';
