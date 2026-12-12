@@ -12,6 +12,8 @@
 #directory::backdrop {background:#1115}
 #directory header {padding-left:8px; display:flex; align-items:center; justify-content:space-between}
 #directory button {display:block; text-align:left; width:100%; min-height:44px; padding:9px 10px; line-height:1.45; font-size:15px; border-radius:7px; overflow-wrap:anywhere}
+#directory button:focus-visible {outline-offset:-3px}
+html:not(.keyboard-navigation) :is(#directory button,.menu-toggle,.outline-toggle):focus {outline:none}
 #directory button:hover {background:var(--hover)}
 #directory header button {width:44px; text-align:center; display:grid; place-items:center}
 #directory .chapter-search {

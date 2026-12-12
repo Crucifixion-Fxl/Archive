@@ -39,7 +39,7 @@
     results.replaceChildren();
     const query = input.value.trim().toLowerCase();
     const reading = document.body.classList.contains('reading');
-    const title = reading ? '本篇目录' : document.querySelector('.site-heading h1').textContent;
+    const title = reading ? '本篇目录' : siteName;
     panel.querySelector('strong').textContent = title;
     panel.setAttribute('aria-label', title);
     panel.classList.toggle('outline', reading);

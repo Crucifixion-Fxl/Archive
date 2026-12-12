@@ -439,6 +439,9 @@ html:not(.keyboard-navigation) [data-article-body]:focus { outline:none; }
   .site-sidebar:has(.menu-toggle[aria-expanded="true"]) { box-shadow:0 8px 18px rgb(0 0 0 / 10%); }
   .site-heading { padding:0; }
   .site-heading h1 { font-size:15px; }
+  #about-title, #contact-title, .projects-heading .section-title,
+  .photo-index-header .section-title, #writing-heading:has(#back-to-folders[hidden]) { display:none; }
+  #photo-index .sample-note { margin-top:0; }
   .menu-toggle { display:block; margin-left:auto; padding:8px; min-height:36px; }
   .site-sidebar [role="tablist"] { margin-bottom:0; }
   .site-sidebar:has(.menu-toggle[aria-expanded="false"]) :is([role="tablist"],.sidebar-tools) { display:none; }

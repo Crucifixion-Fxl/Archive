@@ -34,10 +34,10 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=8">
-  <link rel="stylesheet" href="drawer.css?v=5">
+  <link rel="stylesheet" href="reader.css?v=9">
+  <link rel="stylesheet" href="drawer.css?v=6">
   <link rel="stylesheet" href="post.css">
-  <script defer src="drawer.js?v=5"></script>
+  <script defer src="drawer.js?v=6"></script>
   <script defer src="highlights.js"></script>
 </head>
 <body id="top">
@@ -805,9 +805,16 @@
       const hash = routeFor(name);
       if (location.hash !== hash) history[replace ? 'replaceState' : 'pushState'](null, '', hash);
     }
+    const siteHeading = document.querySelector('.site-heading h1');
+    const siteName = siteHeading.textContent;
+    function updateSiteHeading(active) {
+      siteHeading.textContent = compactLayout.matches && active.dataset.section !== 'about'
+        ? active.textContent : siteName;
+    }
     function showSection(name, { updateUrl = false, focusTab = false, page, entryId, folder } = {}) {
       const active = tabs.find(tab => tab.dataset.section === name) || tabs[0];
       const section = active.dataset.section;
+      updateSiteHeading(active);
       tabs.forEach(tab => {
         const selected = tab === active;
         tab.setAttribute('aria-selected', String(selected));
@@ -838,6 +845,8 @@
     }
     const menuToggle = document.querySelector('.menu-toggle');
     const compactLayout = window.matchMedia('(max-width:760px)');
+    compactLayout.addEventListener('change', () => updateSiteHeading(
+      tabs.find(tab => tab.getAttribute('aria-selected') === 'true')));
     document.addEventListener('keydown', event => {
       if (event.key === 'Tab') document.documentElement.classList.add('keyboard-navigation');
     });
