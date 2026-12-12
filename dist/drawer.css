@@ -14,7 +14,27 @@
 #directory button {display:block; text-align:left; width:100%; min-height:44px; padding:9px 10px; line-height:1.45; font-size:15px; border-radius:7px; overflow-wrap:anywhere}
 #directory button:hover {background:var(--hover)}
 #directory header button {width:44px; text-align:center; display:grid; place-items:center}
-#directory input {font:inherit; font-size:16px; color:inherit; background:var(--card); padding:10px; border:1px solid var(--rule); border-radius:8px; width:100%}
+#directory .chapter-search {
+  flex:none; display:flex; align-items:center; gap:8px; height:40px; margin:0 3px 6px;
+  padding:0 0 0 11px; border:1px solid var(--rule); border-radius:10px;
+  background:var(--paper); color:var(--muted); box-shadow:0 1px 2px #00000006;
+}
+#directory .chapter-search:focus-within {
+  border-color:color-mix(in srgb,var(--ink) 32%,transparent);
+  box-shadow:0 0 0 3px var(--rule);
+}
+#directory .chapter-search > svg {flex:none; width:16px; height:16px}
+#directory input {
+  appearance:none; flex:1; min-width:0; height:100%; padding:0; border:0; outline:none;
+  font:inherit; font-size:16px; color:var(--ink); background:transparent;
+}
+#directory input::placeholder {color:var(--muted); font-size:14px}
+#directory input::-webkit-search-cancel-button {display:none}
+#directory output {font-size:12px; font-variant-numeric:tabular-nums}
+#directory .chapter-search button {display:grid; place-items:center; width:40px; min-height:40px; margin-left:-8px; padding:0}
+#directory .chapter-search button svg {width:16px; height:16px}
+#directory .results mark {color:inherit; background:var(--highlight); border-radius:3px}
+#directory .results p {text-align:center; color:var(--muted); font-size:14px; margin:24px 0}
 #directory .results {overflow:auto; overscroll-behavior:contain}
 #directory.outline {width:min(88vw,365px)}
 #directory:not(.outline) .results button {display:flex; align-items:center; gap:10px; min-height:44px; padding-inline:8px; border-radius:9px; font-size:15px}
