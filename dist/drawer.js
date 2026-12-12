@@ -1,17 +1,19 @@
 (() => {
-  for (const icon of document.querySelectorAll('.appearance-icon')) {
-    icon.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-        <path class="moon" d="M20.6 14A9 9 0 0 1 10 3.4 8.9 8.9 0 1 0 20.6 14Z"/>
-        <g class="sun"><circle cx="12" cy="12" r="4"/>
-        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
-      </svg>`;
+  const icons = {
+    panel: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M10 3v18"/>',
+    folder: '<path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7ZM3 9h18"/>',
+    note: '<path d="M5 3a1 1 0 0 1 1-1h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1ZM13 2v6h6M9 12h6M9 16h6"/>'
+  };
+  function icon(name) {
+    return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icons[name]}</svg>`;
   }
+  menuToggle.setAttribute('aria-label', 'Menu');
+  menuToggle.innerHTML = icon('panel');
   const panel = document.createElement('dialog');
   panel.id = 'directory';
   panel.setAttribute('aria-label', 'Menu');
   panel.innerHTML = `
-    <header><strong>Menu</strong><button aria-label="关闭" autofocus>×</button></header>
+    <header><strong>Menu</strong><button aria-label="关闭" autofocus>${icon('panel')}</button></header>
     <input type="search" placeholder="搜索章节" aria-label="搜索章节">
     <div class="results"></div>`;
   document.body.append(panel);
@@ -19,7 +21,7 @@
   const results = panel.querySelector('.results');
   const trigger = document.createElement('button');
   trigger.className = 'outline-toggle';
-  trigger.textContent = '目录';
+  trigger.innerHTML = icon('panel') + '目录';
   document.querySelector('.reading-tools').prepend(trigger);
   const openers = [menuToggle, trigger];
 
@@ -27,7 +29,7 @@
     results.replaceChildren();
     const query = input.value.trim().toLowerCase();
     const reading = document.body.classList.contains('reading');
-    const title = reading ? '本篇目录' : 'Menu';
+    const title = reading ? '本篇目录' : document.querySelector('.site-heading h1').textContent;
     panel.querySelector('strong').textContent = title;
     panel.setAttribute('aria-label', title);
     panel.classList.toggle('outline', reading);
@@ -50,6 +52,8 @@
     } else {
       for (const tab of tabs) {
         const button = add(tab.textContent, () => tab.click());
+        const note = ['projects', 'contact'].includes(tab.dataset.section);
+        button.insertAdjacentHTML('afterbegin', icon(note ? 'note' : 'folder'));
         if (tab.getAttribute('aria-selected') === 'true') button.setAttribute('aria-current', 'page');
       }
     }
