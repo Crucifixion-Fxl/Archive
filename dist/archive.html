@@ -34,7 +34,7 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=9">
+  <link rel="stylesheet" href="reader.css?v=10">
   <link rel="stylesheet" href="drawer.css?v=6">
   <link rel="stylesheet" href="post.css">
   <script defer src="drawer.js?v=6"></script>
@@ -45,7 +45,9 @@
   <div class="page">
     <header class="site-sidebar">
       <div class="site-heading">
-        <span class="notebook-emblem" aria-hidden="true"></span><h1>Xiao Long, Feng</h1>
+        <span class="notebook-emblem" aria-hidden="true"></span>
+        <a id="writing-parent" href="#writing" aria-label="Back to Writing" hidden>Writing<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a>
+        <h1 tabindex="-1">Xiao Long, Feng</h1>
         <button class="menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false">Menu</button>
         <button class="home-appearance" data-toggle-appearance aria-label="Dark mode" aria-pressed="false"><span class="appearance-icon" aria-hidden="true"></span></button>
       </div>
@@ -808,13 +810,16 @@
     const siteHeading = document.querySelector('.site-heading h1');
     const siteName = siteHeading.textContent;
     function updateSiteHeading(active) {
-      siteHeading.textContent = compactLayout.matches && active.dataset.section !== 'about'
-        ? active.textContent : siteName;
+      const mobile = compactLayout.matches;
+      const folder = mobile && active.dataset.section === 'writing'
+        ? folders.get(listings.get('writing').folder) : null;
+      document.getElementById('writing-parent').hidden = !folder;
+      siteHeading.textContent = folder?.name || (mobile && active.dataset.section !== 'about'
+        ? active.textContent : siteName);
     }
     function showSection(name, { updateUrl = false, focusTab = false, page, entryId, folder } = {}) {
       const active = tabs.find(tab => tab.dataset.section === name) || tabs[0];
       const section = active.dataset.section;
-      updateSiteHeading(active);
       tabs.forEach(tab => {
         const selected = tab === active;
         tab.setAttribute('aria-selected', String(selected));
@@ -824,6 +829,7 @@
       const previousBody = document.querySelector('body.reading article:not([hidden]) [data-article-body]');
       if (section === 'photography') photography.show(page ?? photography.page, entryId);
       if (listings.has(section)) renderPage(section, page ?? listings.get(section).page, entryId, folder);
+      updateSiteHeading(active);
       const reading = section === 'writing' && !!entryId && listings.get('writing').items.some(item => item.dataset.entryId === entryId);
       document.body.classList.toggle('reading', reading);
       document.querySelector('.reading-tools').hidden = !reading;
@@ -889,7 +895,7 @@
         });
       });
     });
-    document.getElementById('back-to-folders').addEventListener('click', event => {
+    function backToFolders(event) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (history.state?.fromFolderGrid) {
@@ -898,7 +904,9 @@
         history.replaceState(null, '', '#writing');
         restoreSection();
       }
-    });
+    }
+    document.getElementById('back-to-folders').addEventListener('click', backToFolders);
+    document.getElementById('writing-parent').addEventListener('click', backToFolders);
     function returnToWriting() {
       const list = listings.get('writing');
       const selectedButton = list.buttons[list.selected];
@@ -967,7 +975,7 @@
         writing.buttons[previousArticle].focus({ preventScroll:true });
       } else if (name === 'writing' && !document.body.classList.contains('reading') && previousFolder !== writing.folder) {
         const focusTarget = writing.folder
-          ? document.getElementById('writing-heading-title')
+          ? (compactLayout.matches ? siteHeading : document.getElementById('writing-heading-title'))
           : Array.from(folderNav.children).find(link => link.dataset.folder === previousFolder);
         focusTarget?.focus({ preventScroll:true });
       }

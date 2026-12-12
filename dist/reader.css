@@ -439,8 +439,14 @@ html:not(.keyboard-navigation) [data-article-body]:focus { outline:none; }
   .site-sidebar:has(.menu-toggle[aria-expanded="true"]) { box-shadow:0 8px 18px rgb(0 0 0 / 10%); }
   .site-heading { padding:0; }
   .site-heading h1 { font-size:15px; }
+  #writing-parent {
+    flex:none; display:inline-flex; align-items:center; gap:5px; min-height:44px; margin-block:-1px;
+    margin-right:-6px; text-decoration:none; font-size:15px; color:var(--muted);
+  }
+  #writing-parent:is(:hover,:active) { color:var(--ink); }
+  html:not(.keyboard-navigation) .site-heading h1:focus { outline:none; }
   #about-title, #contact-title, .projects-heading .section-title,
-  .photo-index-header .section-title, #writing-heading:has(#back-to-folders[hidden]) { display:none; }
+  .photo-index-header .section-title, #writing-heading { display:none; }
   #photo-index .sample-note { margin-top:0; }
   .menu-toggle { display:block; margin-left:auto; padding:8px; min-height:36px; }
   .site-sidebar [role="tablist"] { margin-bottom:0; }
