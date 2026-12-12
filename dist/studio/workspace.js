@@ -1,4 +1,5 @@
 const paths = {
+  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   panel:'M9 3v18 M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Z',
   split:'M12 3v18 M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Z',
   folder:'M2 8V6q0-2 2-2h6l3 3h7q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V8ZM2 10h20',
@@ -68,6 +69,16 @@ function renderTree(){
       }
       closeDrawer();
     });
+    const line=document.createElement('div');
+    line.className='file-row';
+    const remove=document.createElement('button');
+    remove.className='danger';
+    remove.title=(nested?'删除已发布文章':'删除草稿')+' · '+name;
+    remove.setAttribute('aria-label',remove.title);
+    remove.append(glyph('trash'));
+    remove.onclick=()=>confirmRemoval(value);
+    button.replaceWith(line);
+    line.append(button,remove);
     if(nested)button.className='nested';
     if(value===library.value)button.setAttribute('aria-current','page');
   }
@@ -87,6 +98,7 @@ function renderTree(){
     }
   }
   if(!tree.children.length)tree.textContent='没有匹配的文稿';
+  $('delete-post').hidden=!articles.has(current.id);
   $('doc-name').textContent=current.title||'未命名草稿';
 }
 function closeDrawer(){

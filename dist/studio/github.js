@@ -36,19 +36,32 @@ async function saveDraft(doc) {
 }
 // The new tree and its images become public together. A competing push rejects the ref update.
 async function publish(doc) {
+  return changeArchive('Publish '+doc.title, html=>compose(html,doc), doc.images);
+}
+async function removeArticle(post) {
+  return changeArchive('Remove '+post.title, html=>{
+    const saved=posts(html).get(post.id);
+    if(!saved || saved.entry!==post.entry || saved.block!==post.block)
+      throw Error('线上文章已变化，已停止删除。请重新连接后确认版本。');
+    const next=html.replace(saved.entry,'').replace(saved.block,'');
+    if(posts(next).has(post.id))throw Error('文章标识重复，已停止删除');
+    return next;
+  });
+}
+async function changeArchive(message, transform, images={}) {
   const head = (await api('Archive/git/ref/heads/main')).object.sha;
   const file = await api('Archive/contents/dist/archive.html?ref='+head);
   const html = decode(file.content);
-  const next = await compose(html,doc);
+  const next = await transform(html);
   const tree = [{path:'dist/archive.html',mode:'100644',type:'blob',content:next}];
-  for (const [path,data] of Object.entries(doc.images)) {
+  for (const [path,data] of Object.entries(images)) {
     if (!next.includes('src="'+path+'"')) continue;
     if (!/^images\/studio\/[a-f0-9-]+\.(png|webp|jpeg|gif)$/.test(path)) throw Error('图片路径错误');
     const blob = await api('Archive/git/blobs','POST',{content:data.split(',')[1],encoding:'base64'});
     tree.push({path:'dist/'+path,mode:'100644',type:'blob',sha:blob.sha});
   }
   const root = await api('Archive/git/trees','POST',{base_tree:head,tree});
-  const commit = await api('Archive/git/commits','POST',{message:'Publish '+doc.title,tree:root.sha,parents:[head]});
+  const commit = await api('Archive/git/commits','POST',{message,tree:root.sha,parents:[head]});
   await api('Archive/git/refs/heads/main','PATCH',{sha:commit.sha,force:false});
   return {html:next,sha:commit.sha};
 }

@@ -8,7 +8,7 @@
 <script src="../archive-appearance.js"></script>
 <link rel="stylesheet" href="../reader.css?v=12">
 <link rel="stylesheet" href="../post.css">
-<link rel="stylesheet" href="studio.css?v=2">
+<link rel="stylesheet" href="studio.css?v=3">
 <aside id="sidebar" aria-label="文稿库">
   <div class="bar">
     <a href="../archive.html#writing" title="返回阅读页" data-icon="back">Archive</a>
@@ -44,6 +44,8 @@
     <div id="actions" hidden>
       <button id="history" data-icon="history">历史版本</button>
       <button id="export" data-icon="download">导出文稿</button>
+      <button id="delete-draft" class="danger" data-icon="trash">删除草稿</button>
+      <button id="delete-post" class="danger" data-icon="trash" hidden>删除已发布文章</button>
     </div>
     <button id="publish" class="primary" disabled>发布</button>
   </header>
@@ -77,5 +79,5 @@
 <dialog id="modal"><button id="close" aria-label="关闭">×</button><h2 id="caption"></h2><div id="options"></div></dialog>
 <script src="vendor/marked.min.js"></script><script src="vendor/purify.min.js"></script>
 <script src="vendor/katex.min.js"></script><script src="vendor/highlight.min.js"></script>
-<script src="github.js"></script><script src="posts.js"></script><script src="workspace.js"></script><script src="studio.js?v=2"></script>
+<script src="github.js?v=3"></script><script src="posts.js?v=3"></script><script src="workspace.js?v=3"></script><script src="studio.js?v=3"></script>
 </html>

@@ -91,7 +91,11 @@ ${renderBody(doc)}
   for (const figure of parse(block).querySelectorAll('figure')) {
     if(!figure.querySelector('img')) throw Error('图注缺少图片');
   }
-  const next = html.replace(anchor.entry,()=>entry+(old?'':'\n            '+anchor.entry))
+  if (!anchor && (!html.includes('<ul id="writing-list"') || !html.includes('<div class="reader-detail" data-reader="writing">')))
+    throw Error('未找到文章列表，已停止发布');
+  const next = !anchor ? html.replace(/<ul id="writing-list"[^>]*>/,tag=>tag+entry)
+    .replace('<div class="reader-detail" data-reader="writing">',tag=>tag+block)
+    : html.replace(anchor.entry,()=>entry+(old?'':'\n            '+anchor.entry))
     .replace(anchor.block,()=>block+(old?'':'\n            '+anchor.block));
   if (new TextEncoder().encode(next).length>1000000) throw Error('归档超过 1 MB，请先拆分归档');
   return next;

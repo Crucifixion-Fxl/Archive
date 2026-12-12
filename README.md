@@ -49,3 +49,12 @@ selected article and referenced images to Archive/main after confirmation.
 Check Actions before sharing.
 Source Markdown is public after publishing. The editor stops before the
 archive reaches the GitHub Contents API inline file limit of 1 MB.
+
+### Removing a document
+
+Use the trash icon on a document row or the top-right menu. Confirm the
+title and scope. Deleting a local-only draft removes it from this browser.
+Deleting a synced draft requires GitHub and removes its private file and this
+browser's copy. Copies on other devices are not remotely erased. Deleting a
+published article removes its listing and body in one commit and leaves
+drafts, image files and Git history intact. Wait for Pages to deploy.

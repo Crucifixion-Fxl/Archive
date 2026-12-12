@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1] / 'dist'
 HOST = '127.0.0.1:43871'
 ROUTES = {
     'GET': r'Archive-drafts/git/blobs/[0-9a-f]{40}|Archive(?:-drafts)?(?:/contents/(?:drafts(?:/[a-z0-9-]+\.json)?|dist/archive\.html)(?:\?ref=[0-9a-f]{40})?|/commits\?path=drafts/[a-z0-9-]+\.json|/git/ref/heads/main)?',
+    'DELETE': r'Archive-drafts/contents/drafts/[a-z0-9-]+\.json',
     'PUT': r'Archive-drafts/contents/drafts/[a-z0-9-]+\.json',
     'POST': r'Archive/git/(?:blobs|trees|commits)',
     'PATCH': r'Archive/git/refs/heads/main',
@@ -49,7 +50,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(response).encode())
 
-    do_POST = do_PUT = do_PATCH = api
+    do_DELETE = do_POST = do_PUT = do_PATCH = api
 
     def do_GET(self):
         if self.path.startswith('/api/'):

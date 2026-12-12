@@ -1,6 +1,8 @@
 const $ = id => document.getElementById(id);
 const editor = $('text'), preview = $('preview'), library = $('library');
 const docs = new Map(), remote = new Map();
+const remoteVersions=new Map();
+let connecting=false;
 let articles = new Map(), current, db, connected=false, timer, drawing, busy=false;
 const status = msg => $('status').textContent = msg;
 const fail = err => status(err.status===409 || err.status===422 ? '版本冲突，已保留本地修改。请先导出，再从历史恢复云端版本。' : err.message);
@@ -46,7 +48,7 @@ function openDoc(doc) {
   editor.value=doc.body;
   $('mode').textContent=doc.legacy?'HTML · 保留原文结构':'MARKDOWN';
   $('result').textContent='';
-  $('publish').textContent=doc.base?'更新发布':'发布';
+  $('publish').textContent=articles.has(doc.id)?'更新发布':'发布';
   editor.scrollTop=preview.scrollTop=0;
   menu();draw();
   status(doc.dirty?'本地草稿':doc.sha?'已同步':'本机编辑');
@@ -90,6 +92,8 @@ async function sync() {
   finally {busy=false;if(connected && Array.from(docs.values()).some(d=>d.dirty && d.updated>started))timer=setTimeout(sync,4000);}
 }
 async function connect() {
+  if(connecting || busy)return;
+  connecting=true;
   try {
     if (!(await api(draftsRepo)).private) throw Error('无法确认私有仓库');
     let list=[];
@@ -97,6 +101,7 @@ async function connect() {
     for(const file of list) if (/^[a-z0-9-]+\.json$/.test(file.name)) {
       const id=file.name.slice(0,-5);
       remote.set(id,id);
+      remoteVersions.set(id,file.sha);
       const d=docs.get(id);
       if(d && d.sha!==file.sha && !d.dirty) {
         const newer=await readDraft(id);
@@ -123,6 +128,7 @@ async function connect() {
       }
     }
   } catch(e) {if(!connected)credential='';fail(e);}
+  finally {connecting=false;}
 }
 function modal(title) {
   $('caption').textContent=title;
@@ -135,12 +141,14 @@ function option(text,action) {
   b.textContent=text;
   b.onclick=async()=>{b.disabled=true;try{await action();$('modal').close();}catch(e){fail(e);$('modal').close();}};
   $('options').append(b);
+  return b;
 }
 $('close').onclick=()=>$('modal').close();
 $('connect').onclick=()=>{
+  if(connecting || busy)return status('正在同步，请稍后重试');
   if (local) return connect();
   if (connected) {
-    credential='';remote.clear();menu();connected=false;$('publish').disabled=true;
+    credential='';remoteVersions.clear();remote.clear();menu();connected=false;$('publish').disabled=true;
     $('connect').textContent='连接 GitHub';status('已断开，本机草稿仍保留');return;
   }
   const box=modal('连接 GitHub');
@@ -254,3 +262,89 @@ async function start() {
   window.addEventListener('online',sync);
 }
 start().catch(e=>{if(!current)create();fail(e);});
+
+$('delete-draft').onclick=()=>confirmRemoval('d'+current.id);
+$('delete-post').onclick=()=>confirmRemoval('p'+current.id);
+
+async function discardDraft(id,sha) {
+  if(sha){
+    await api(draftsRepo+'/contents/'+draftPath(id),'DELETE',{sha,message:'Delete draft '+id});
+    remote.delete(id);
+    remoteVersions.delete(id);
+  }
+  if(docs.has(id)){
+    const tx=db.transaction('drafts','readwrite');
+    tx.objectStore('drafts').delete(id);
+    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
+    docs.delete(id);
+  }
+  if(current.id===id){
+    const next=docs.values().next().value;
+    if(next)openDoc(next);else create();
+  }else menu();
+  status(sha?'草稿已从私有仓库和本机移除':'已删除本机草稿');
+}
+
+async function unpublish(post) {
+  const result=await removeArticle(post);
+  articles=posts(result.html);
+  const copy=docs.get(post.id);
+  if(copy){
+    delete copy.base;
+    if(copy.sha)copy.dirty=true;
+    await persist(copy);
+  }
+  if(current.id===post.id)$('publish').textContent='发布';
+  menu();
+  status('已提交删除，网站将在部署完成后更新');
+  $('result').href='https://github.com/Crucifixion-Fxl/Archive/commit/'+result.sha;
+  $('result').textContent='查看提交';
+}
+
+function confirmRemoval(value){
+  const id=value.slice(1),published=value[0]==='p';
+  const post=articles.get(id), draft=docs.get(id);
+  const sha=draft?.sha||remoteVersions.get(id);
+  const name=published?post.title:draft?.title||remote.get(id)||'未命名草稿';
+  const title=published?'删除已发布文章':sha?'删除同步草稿':'删除本机草稿';
+  const box=modal(title+'？');
+  box.textContent='《'+name+'》';
+  if(busy||connecting){
+    box.append(' 正在同步，请完成后重试。');
+    option('知道了',()=>{});
+    return;
+  }
+  if((published||sha||value[0]==='r')&&!connected){
+    box.append(' 请先连接 GitHub，再确认删除。');
+    option('知道了',()=>{});
+    return;
+  }
+  const scope=published
+    ?'将移除公开网站的文章列表项和正文，原链接将失效。保留已有草稿、图片文件和 Git 历史。'
+    :sha?'将删除此浏览器和私有仓库中的草稿。已发布文章、其他设备的本地副本和 Git 历史保留。'
+    :'仅删除此浏览器的草稿，无法撤销。不会影响已发布文章或云端副本。';
+  box.append(' '+scope);
+  option('取消',()=>{});
+  option('确认'+title,async()=>{
+    if(busy||connecting||(!published && (draft?.sha||remoteVersions.get(id))!==sha))
+      throw Error('同步状态已变化，请重新确认删除');
+    busy=true;
+    clearTimeout(timer);
+    $('close').disabled=true;
+    box.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try {
+      if(published)await unpublish(post);
+      else await discardDraft(id,sha);
+      $('search').value='';
+      renderTree();
+      closeDrawer();
+    } catch(error) {
+      closeDrawer();
+      throw error;
+    } finally {
+      busy=false;
+      $('close').disabled=false;
+      if(connected)timer=setTimeout(sync,500);
+    }
+  }).className='danger';
+}
