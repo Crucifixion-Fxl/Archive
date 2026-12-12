@@ -17,17 +17,36 @@ const deviceLogin = (() => {
     });
   }
   const forget = () => store('readwrite', s => s.delete(slot));
-  async function save(token) {
-    const key = await crypto.subtle.generateKey({name:'AES-GCM',length:256}, false, ['encrypt','decrypt']);
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(token));
-    await store('readwrite', s => s.put({key,iv,data},slot));
+  let activeIV;
+  async function forgetActive() {
+    const record=await read();
+    if(record && String(record.iv)!==activeIV)return;
+    await forget();
   }
-  async function load() {
-    const record = await store('readonly', s => s.get(slot));
+  const read = () => store('readonly', s => s.get(slot));
+  const bytes = text => new TextEncoder().encode(text);
+  async function derive(password,salt) {
+    const base=await crypto.subtle.importKey('raw',bytes(password),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey(
+      {name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,
+      {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+  async function save(token,password) {
+    const salt=password && crypto.getRandomValues(new Uint8Array(16));
+    const key=salt ? await derive(password,salt)
+      : await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes(token));
+    await store('readwrite', s => s.put(salt ? {salt,iv,data} : {key,iv,data},slot));
+    activeIV=String(iv);
+  }
+  async function load(password,record) {
+    record ??= await read();
     if (!record) return '';
-    const bytes = await crypto.subtle.decrypt({name:'AES-GCM',iv:record.iv},record.key,record.data);
-    return new TextDecoder().decode(bytes);
+    const key=record.salt ? await derive(password,record.salt) : record.key;
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:record.iv},key,record.data);
+    activeIV=String(record.iv);
+    return new TextDecoder().decode(plain);
   }
-  return {save,load,forget};
+  return {save,load,forget,forgetActive,read};
 })();

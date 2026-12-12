@@ -31,9 +31,11 @@ async function api(path, method='GET', body) {
         disconnect();
         if(remembered) {
           try {
-            const saved=await deviceLogin.load();
-            if(saved===token)await deviceLogin.forget();
-            remembered=!!saved && saved!==token;
+            if(!enteringToken) {
+              await deviceLogin.forgetActive();
+              protectedLogin=remembered=false;
+              $('connect').textContent='连接 GitHub';
+            }
           } catch {
             reason='无法清除本机登录信息，请检查站点数据设置。';
           }

@@ -4,6 +4,13 @@ const docs = new Map(), remote = new Map();
 const remoteVersions=new Map();
 let connecting=false;
 let remembered=false;
+let protectedLogin=false;
+let enteringToken=false;
+function loginLabel(){
+  if(local)return 'GitHub ✓';
+  if(protectedLogin)return connected?'GitHub · 已解锁':'GitHub · 已锁定';
+  return remembered?'GitHub · 已记住':'断开 GitHub';
+}
 let restoring=false;
 let draftSync=false;
 let draftNotice='';
@@ -116,7 +123,7 @@ async function connect(){
   try {
     articles=posts(decode((await api('Archive/contents/dist/archive.html')).content));
     connected=true;
-    $('connect').textContent=local?'GitHub ✓':remembered?'GitHub · 已记住':'断开 GitHub';
+    $('connect').textContent=loginLabel();
     menu();
     // Publishing only needs Archive. Private backup has separate permissions.
     if (!(await api(draftsRepo)).private) throw Error('未确认草稿仓库为私有。');
@@ -182,7 +189,7 @@ function option(text,action) {
 $('close').onclick=()=>$('modal').close();
 async function forgetLogin(){
   await deviceLogin.forget();
-  remembered=false;
+  protectedLogin=remembered=false;
   disconnect();
   status('已清除本浏览器保存的令牌，本机草稿仍保留');
 }
@@ -193,7 +200,7 @@ function disconnect(){
   connected=false;
   draftSync=false;
   draftNotice='';
-  $('connect').textContent='连接 GitHub';
+  $('connect').textContent=protectedLogin?loginLabel():'连接 GitHub';
   menu();
 }
 $('connect').onclick=()=>{
@@ -201,8 +208,12 @@ $('connect').onclick=()=>{
   if (local) return connect();
   if(remembered){
     const box=modal('GitHub 连接');
-    box.textContent='这台设备会自动连接 GitHub。清除后，本机草稿仍会保留。';
-    if(!connected)option('重新连接',restoreLogin);
+    box.textContent=protectedLogin?'密码仅用于此浏览器。忘记密码时可清除令牌后重新连接。':'这台设备会自动连接 GitHub。清除后，本机草稿仍会保留。';
+    if(protectedLogin){
+      if(connected)option('立即锁定',()=>{disconnect();status('已锁定，草稿仅保存在本机');});
+      else option('输入发布密码',()=>passwordDialog(false));
+    }else if(connected)option('设置发布密码',()=>passwordDialog(true));
+    else option('重新连接',restoreLogin);
     option('更换令牌',()=>{disconnect();requestConnection(false);});
     option('断开并清除令牌',forgetLogin).className='danger';
     return;
@@ -213,6 +224,64 @@ $('connect').onclick=()=>{
   }
   requestConnection(false);
 };
+function passwordDialog(setup,forPublish=false){
+  const original=current;
+  const box=modal(setup?'设置发布密码':'输入发布密码');
+  box.textContent=setup?'密码用于加密这台设备上的令牌。忘记密码需要重新输入 GitHub 令牌。':
+    forPublish?'解锁后请核对文章并确认发布。':'解锁后可同步私有草稿。';
+  function field(label){
+    const el=document.createElement('input');
+    el.type='password';
+    el.placeholder=label;
+    el.setAttribute('aria-label',label);
+    el.autocomplete=setup?'new-password':'current-password';
+    box.append(el);
+    return el;
+  }
+  const pass=field(setup?'发布密码（至少 12 位）':'发布密码');
+  const repeat=setup && field('再次输入发布密码');
+  const hint=document.createElement('span');
+  hint.setAttribute('role','alert');
+  const submit=document.createElement('button');
+  submit.textContent=setup?'保存并锁定':forPublish?'解锁并继续':'解锁';
+  box.append(hint,submit);
+  pass.focus();
+  pass.onkeydown=e=>{if(e.key==='Enter')setup?repeat.focus():submit.click();};
+  if(setup)repeat.onkeydown=e=>{if(e.key==='Enter')submit.click();};
+  submit.onclick=async()=>{
+    if(busy || connecting)return hint.textContent='正在同步，请稍后再试。';
+    if(!pass.value || (setup && pass.value.trim().length<12))return hint.textContent=setup?'请使用至少 12 位的密码。':'请输入密码。';
+    if(setup && pass.value!==repeat.value)return hint.textContent='两次输入的密码不一致。';
+    submit.disabled=$('close').disabled=true;
+    try{
+      if(setup){
+        if(!connected || !credential)return hint.textContent='请重新连接 GitHub。';
+        await deviceLogin.save(credential,pass.value);
+        protectedLogin=true;
+        disconnect();
+        status('已设置发布密码，点击发布即可解锁');
+        $('modal').close();
+        return;
+      }
+      const record=await deviceLogin.read();
+      if(!record?.salt)return hint.textContent='本机授权已变更，请刷新页面。';
+      const token=await deviceLogin.load(pass.value,record);
+      pass.value='';
+      if(!connected || token!==credential){
+        credential=token;
+        await connect();
+        if(!connected)return box.textContent=$('status').textContent;
+      }
+      if(!forPublish)return $('modal').close();
+      if(current!==original)return box.textContent='云端草稿已更新，请核对后重新发布。';
+      confirmPublish();
+    }catch(e){
+      pass.value='';
+      pass.focus();
+      hint.textContent=!setup && e.name==='OperationError'?'密码不正确，请重试。':'读取或保存授权失败，请检查浏览器存储。';
+    }finally{submit.disabled=$('close').disabled=false;}
+  };
+}
 function requestConnection(forPublish){
   const box=modal(forPublish?'发布前连接 GitHub':'连接 GitHub');
   const original=current;
@@ -236,7 +305,7 @@ function requestConnection(forPublish){
     label.className='remember-login';
     label.append(remember,'记住这台设备');
     const note=document.createElement('small');
-    note.textContent='仅在私人设备上勾选。此浏览器将加密保存令牌，下次自动连接并同步草稿。能使用此浏览器的人也能使用该授权。';
+    note.textContent='仅在私人设备上勾选。保存后可点「GitHub · 已记住」设置发布密码。未设密码时，此浏览器会自动连接并同步草稿。';
     box.append(link,input,label,note);
   }
   const hint=document.createElement('span');
@@ -246,6 +315,7 @@ function requestConnection(forPublish){
   box.append(hint,submit);
   submit.onclick=async()=>{
     if(!local&&!input.value.trim()){hint.textContent='请先输入 GitHub 令牌。';input.focus();return;}
+    enteringToken=true;
     if(!local)credential=input.value.trim();
     input.value='';
     submit.disabled=$('close').disabled=true;
@@ -255,15 +325,16 @@ function requestConnection(forPublish){
       if(connected && !local){
         if(remember.checked)await deviceLogin.save(credential);
         else if(remembered)await deviceLogin.forget();
+        protectedLogin=false;
         remembered=remember.checked;
-        $('connect').textContent=remembered?'GitHub · 已记住':'断开 GitHub';
+        $('connect').textContent=loginLabel();
       }
     } catch(error){
       box.textContent='已连接，但浏览器未能更新登录存储。请检查浏览器的站点数据设置。';
       option('知道了',()=>{});
       return;
     }
-    finally {submit.disabled=$('close').disabled=false;}
+    finally {enteringToken=false;submit.disabled=$('close').disabled=false;}
     if(!connected){hint.textContent='连接失败。'+$('status').textContent;return;}
     if(!forPublish){
       if(draftNotice){
@@ -355,6 +426,7 @@ $('publish').onclick=()=>{
     modal('正在连接').textContent='正在载入文稿，请稍后再试。';
     return;
   }
+  if(protectedLogin)return passwordDialog(false,true);
   if(!connected)return requestConnection(true);
   confirmPublish();
 };
@@ -409,7 +481,13 @@ async function restoreLogin(){
   if(local || connecting || restoring || connected)return;
   restoring=true;
   try {
-    credential=await deviceLogin.load();
+    const record=await deviceLogin.read();
+    if(record?.salt){
+      protectedLogin=remembered=true;
+      $('connect').textContent=loginLabel();
+      return;
+    }
+    credential=await deviceLogin.load(undefined,record);
     if(!credential)return;
     remembered=true;
     $('connect').textContent='GitHub · 已记住';

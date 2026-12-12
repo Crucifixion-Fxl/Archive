@@ -43,7 +43,16 @@ non-exportable key. The same browser profile reconnects and syncs drafts on
 startup. Publishing still requires confirmation. Anyone using the profile
 or running scripts on the same origin can use that access. Avoid shared
 devices. Use GitHub · 已记住 → 断开并清除令牌 to remove the saved login.
-Local drafts remain. Revoke the token on GitHub to invalidate all copies.
+Local drafts remain.
+
+For password protection choose GitHub · 已记住 → 设置发布密码. This replaces
+the stored key with a random salt and re-encrypts the token using AES-GCM
+with a key derived from the password (PBKDF2-SHA256, 600,000 iterations).
+The editor locks immediately and on reload. Unlocking enables draft sync
+until lock or reload. Publishing prompts for the password each time.
+Use a unique long passphrase. A forgotten password requires clearing the
+login and entering the token again. This setting applies only to this
+browser profile and does not change the local Mac CLI bridge. Revoke the token on GitHub to invalidate all copies.
 
 IndexedDB saves on input. After four idle seconds the connected editor backs
 up to the private Archive-drafts repository, including referenced images
