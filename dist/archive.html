@@ -7,7 +7,7 @@
   <meta name="description" content="A personal collection of writing, projects, and photography.">
   <title>Xiao Long, Feng — Personal Homepage</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <script src="archive-appearance.js?v=3"></script>
+  <script src="archive-appearance.js?v=4"></script>
   <style>
 .camera-notes{font-family:"STIX Two Text","Times New Roman","Songti SC","Noto Serif CJK SC",SimSun,serif;color:var(--document-ink);line-height:1.83;font-size:17px;min-width:0;overflow-wrap:break-word}
 .camera-notes .lecture-head,.camera-notes .lecture-title{margin:0;text-align:center}
@@ -34,8 +34,8 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=10">
-  <link rel="stylesheet" href="drawer.css?v=6">
+  <link rel="stylesheet" href="reader.css?v=11">
+  <link rel="stylesheet" href="drawer.css?v=7">
   <link rel="stylesheet" href="post.css">
   <script defer src="drawer.js?v=6"></script>
   <script defer src="highlights.js"></script>
@@ -45,7 +45,7 @@
   <div class="page">
     <header class="site-sidebar">
       <div class="site-heading">
-        <span class="notebook-emblem" aria-hidden="true"></span>
+        <span class="site-emblem" aria-hidden="true"></span>
         <a id="writing-parent" href="#writing" aria-label="Back to Writing" hidden>Writing<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a>
         <h1 tabindex="-1">Xiao Long, Feng</h1>
         <button class="menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false">Menu</button>
@@ -63,8 +63,12 @@
           <span class="appearance-icon" aria-hidden="true"></span>Theme
           <span data-appearance-value aria-hidden="true">Light</span>
         </button>
-        <a href="studio/">Writing Studio</a>
-        <a href="./quiet/"><span class="notebook-icon" aria-hidden="true"></span>Open notebook</a>
+        <a href="studio/">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7"/>
+            <path d="m16 5 3 3M9 12l9-9a2.12 2.12 0 0 1 3 3l-9 9-4 1z"/>
+          </svg>Writing Studio
+        </a>
       </div>
     </header>
     <main id="content" tabindex="-1">
@@ -476,9 +480,9 @@
             <li data-page-item data-entry-id="personal-website" hidden>
               <article data-project id="projects-detail-personal-website" aria-labelledby="project-title-personal-website" tabindex="-1">
                 <div class="project-copy">
-                  <p class="project-meta">WebAssembly · HTML</p>
+                  <p class="project-meta">HTML · JavaScript</p>
                   <h3 id="project-title-personal-website"><a href="https://github.com/Crucifixion-Fxl/Archive" target="_blank" rel="noopener noreferrer">Archive</a></h3>
-                  <p class="project-summary">The notebook you’re reading. The same collection of articles and photographs opens in a Quiet notebook on desktop and a lightweight HTML reader on a phone.</p>
+                  <p class="project-summary">My personal archive of articles, projects and photographs. I write and preview Markdown in Writing Studio, then publish to GitHub Pages.</p>
                 </div>
               </article>
             </li>

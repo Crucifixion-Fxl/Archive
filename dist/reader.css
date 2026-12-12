@@ -58,11 +58,11 @@ button:disabled { cursor:default; }
 }
 .site-heading { display:flex; gap:10px; align-items:center; padding:4px 10px; }
 .site-heading h1 { margin:0; font-size:16px; font-weight:650; line-height:24px; }
-.notebook-emblem, .notebook-icon {
+.site-emblem {
   display:inline-block; flex:none; width:17px; height:19px; border:1.5px solid currentColor;
   border-radius:3px; background:linear-gradient(90deg,transparent 22%,currentColor 22% 29%,transparent 29%);
 }
-.notebook-emblem { width:19px; height:22px; color:#547fba; background-color:#dceaff; }
+.site-emblem { width:19px; height:22px; color:#547fba; background-color:#dceaff; }
 .menu-toggle { display:none; }
 [role="tablist"], .sidebar-tools { display:grid; gap:2px; }
 [role="tab"], .sidebar-tools > * {
@@ -84,7 +84,6 @@ button:disabled { cursor:default; }
 #tab-contact { --tab-hue:350; }
 .sidebar-tools { margin-top:auto; }
 .sidebar-tools > * { color:var(--muted); }
-.sidebar-tools .notebook-icon { width:15px; height:17px; margin-inline:1.5px; }
 .appearance-icon {
   display:block; flex:none; width:16px; height:16px; margin:1px; border:1.5px solid currentColor;
   border-radius:50%; background:linear-gradient(90deg,currentColor 50%,transparent 50%);

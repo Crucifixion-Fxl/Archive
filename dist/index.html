@@ -8,16 +8,9 @@
   <meta name="description" content="Writing, projects, and photographs by Xiao Long, Feng.">
   <title>Xiao Long, Feng · Archive</title>
   <script>
-    // Keep published article links, even on devices that can run the notebook.
-    const compact = matchMedia('(max-width: 760px)').matches;
-    const reader = location.hash || compact || typeof WebAssembly === 'undefined';
-    const destination = new URL(reader ? 'archive.html' : 'quiet/', location.href);
-    if (reader) {
-      destination.search = location.search;
-      destination.hash = location.hash;
-    } else {
-      destination.searchParams.set('open', 'about');
-    }
+    const destination = new URL('archive.html', location.href);
+    destination.search = location.search;
+    destination.hash = location.hash;
     location.replace(destination.href);
   </script>
 </head>

@@ -46,7 +46,7 @@ html:not(.keyboard-navigation) :is(#directory button,.menu-toggle,.outline-toggl
 @media(max-width:760px) {
   .site-heading .home-appearance,.reading-tools .reader-appearance {display:grid; place-items:center; width:42px; height:42px; flex:none; border-radius:50%; margin-left:auto; margin-right:-8px}
   .site-heading .home-appearance:active,.reading-tools .reader-appearance:active {background:var(--hover)}
-  .site-heading .notebook-emblem {display:none}
+  .site-heading .site-emblem {display:none}
   .site-heading h1 {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .site-heading .menu-toggle {order:-1; display:grid; place-items:center; margin:0 0 0 -12px; width:42px; height:42px}
   .site-sidebar :is(.sidebar-tools,[role=tablist]) {display:none!important}

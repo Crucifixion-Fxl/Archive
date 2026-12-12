@@ -1,17 +1,16 @@
-// The reader and notebook share one preference record per published library.
 (() => {
-  const library = new URL('quiet/libraries/archive.qmdb', document.currentScript.src);
-  const key = 'quiet-md:preferences:v1:' + library.pathname;
+  const base = new URL('.', document.currentScript.src).pathname;
+  const key = 'archive:appearance:' + base;
   const root = document.documentElement;
   const buttons = '[data-toggle-appearance]';
-  root.dataset.documentTheme = 'feishu';
 
-  function readPreferences() {
+  function readAppearance() {
     try {
-      const value = JSON.parse(localStorage.getItem(key));
-      if (value && typeof value === 'object' && !Array.isArray(value)) return value;
-    } catch {}
-    return {};
+      const saved = localStorage.getItem(key);
+      if (saved) return saved;
+      // Carry over the previous reader setting without changing the old data.
+      return JSON.parse(localStorage.getItem('quiet-md:preferences:v1:' + base + 'quiet/libraries/archive.qmdb'))?.appearance;
+    } catch { return null; }
   }
 
   function updateButton(button) {
@@ -30,23 +29,16 @@
     if (appearance === root.dataset.scheme) return;
     root.dataset.scheme = appearance;
     updateButtons();
-    window.dispatchEvent(new CustomEvent('archive-theme-change', { detail: appearance }));
   }
 
   function sync(requested) {
-    const prefs = readPreferences();
-    let appearance = requested ?? prefs.appearance;
-    // Resolve the previous System option once, then remember the resulting mode.
-    if (appearance === '' || appearance === 'system') {
-      appearance = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    } else if (appearance !== 'dark') {
-      appearance = 'light';
-    }
-    if (prefs.appearance !== appearance || prefs.theme !== 'feishu' || prefs.feishu !== true) {
-      try {
-        localStorage.setItem(key, JSON.stringify({ ...prefs, appearance, theme: 'feishu', feishu: true }));
-      } catch { /* The toggle still works for this page when storage is unavailable. */ }
-    }
+    const saved = requested ?? readAppearance();
+    const dark = saved === 'dark' || ((saved === 'system' || saved === '') &&
+      matchMedia('(prefers-color-scheme: dark)').matches);
+    const appearance = dark ? 'dark' : 'light';
+    try {
+      if (localStorage.getItem(key) !== appearance) localStorage.setItem(key, appearance);
+    } catch { /* The toggle also works without storage. */ }
     apply(appearance);
   }
 
@@ -54,11 +46,6 @@
   window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) sync();
   });
-  window.addEventListener('archive-appearance', () => {
-    const appearance = root.dataset.archiveAppearance;
-    if (appearance === 'light' || appearance === 'dark') apply(appearance);
-  });
-  // The controls can be visible while deferred reader or notebook scripts are loading.
   document.addEventListener('click', event => {
     if (event.target instanceof Element && event.target.closest(buttons)) {
       sync(root.dataset.scheme === 'dark' ? 'light' : 'dark');
