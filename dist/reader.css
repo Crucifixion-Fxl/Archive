@@ -439,15 +439,34 @@ html:not(.keyboard-navigation) [data-article-body]:focus { outline:none; }
   .site-sidebar:has(.menu-toggle[aria-expanded="true"]) { box-shadow:0 8px 18px rgb(0 0 0 / 10%); }
   .site-heading { padding:0; }
   .site-heading h1 { font-size:15px; }
-  #writing-parent {
+  :is(#writing-parent,#photo-parent) {
     flex:none; display:inline-flex; align-items:center; gap:5px; min-height:44px; margin-block:-1px;
     margin-right:-6px; text-decoration:none; font-size:15px; color:var(--muted);
   }
-  #writing-parent:is(:hover,:active) { color:var(--ink); }
+  :is(#writing-parent,#photo-parent):is(:hover,:active) { color:var(--ink); }
   html:not(.keyboard-navigation) .site-heading h1:focus { outline:none; }
   #about-title, #contact-title, .projects-heading .section-title,
   .photo-index-header .section-title, #writing-heading { display:none; }
   #photo-index .sample-note { margin-top:0; }
+  #photo-viewer { display:block; }
+  #photo-viewer .photo-toolbar { display:none; }
+  #photo-stage { height:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:none; }
+  #photo-stage figure { height:auto; justify-content:flex-start; padding-bottom:28px; }
+  #photo-stage figure:last-child { min-height:100%; }
+  #photo-stage img { width:100%; flex:none; border-radius:6px; }
+  #photo-stage figcaption { gap:4px; }
+  #photo-stage figcaption strong { font-size:16px; }
+  #photo-stage .photo-credit { font-size:12px; }
+  #photography-list { grid-template-columns:minmax(0,1fr); grid-auto-rows:max-content; overflow-y:auto; }
+  #photography-list .photo-tile img { aspect-ratio:auto; height:auto; }
+  .site-heading:has(#photo-parent:not([hidden])) { gap:6px; }
+  #photo-parent { margin-right:-3px; }
+  #photo-parent,.site-heading:has(#photo-parent:not([hidden])) h1 { font-size:14px; }
+  .site-heading:has(#photo-parent:not([hidden])) h1 {
+    white-space:normal; overflow-wrap:anywhere; line-height:1.3;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  }
+  .site-heading .menu-toggle { flex:none; }
   .menu-toggle { display:block; margin-left:auto; padding:8px; min-height:36px; }
   .site-sidebar [role="tablist"] { margin-bottom:0; }
   .site-sidebar:has(.menu-toggle[aria-expanded="false"]) :is([role="tablist"],.sidebar-tools) { display:none; }

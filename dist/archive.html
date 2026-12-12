@@ -34,7 +34,7 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=12">
+  <link rel="stylesheet" href="reader.css?v=13">
   <link rel="stylesheet" href="drawer.css?v=7">
   <link rel="stylesheet" href="post.css">
   <script defer src="drawer.js?v=6"></script>
@@ -47,6 +47,7 @@
       <div class="site-heading">
         <span class="site-emblem" aria-hidden="true"></span>
         <a id="writing-parent" href="#writing" aria-label="Back to Writing" hidden>Writing<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a>
+        <a id="photo-parent" href="#photography" aria-label="Back to Photography" hidden>Photography<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a>
         <h1 tabindex="-1">Xiao Long, Feng</h1>
         <button class="menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false">Menu</button>
         <button class="home-appearance" data-toggle-appearance aria-label="Dark mode" aria-pressed="false"><span class="appearance-icon" aria-hidden="true"></span></button>
@@ -551,7 +552,7 @@
       </section>
     </main>
   </div>
-  <script src="photography.js?v=1"></script>
+  <script src="photography.js?v=2"></script>
   <script>
     const photography = createPhotoGallery(document.getElementById('panel-photography'), (hash, replace, state) => {
       history[replace ? 'replaceState' : 'pushState'](state, '', hash);
@@ -817,9 +818,17 @@
       const folder = mobile && active.dataset.section === 'writing'
         ? folders.get(listings.get('writing').folder) : null;
       document.getElementById('writing-parent').hidden = !folder;
-      siteHeading.textContent = folder?.name || (mobile && active.dataset.section !== 'about'
+      const photo = mobile && active.dataset.section === 'photography' && photography.title;
+      const parent = document.getElementById('photo-parent');
+      parent.hidden = !photo;
+      if (photo) parent.href = document.getElementById('photo-back').href;
+      siteHeading.textContent = (photo || folder?.name) || (mobile && active.dataset.section !== 'about'
         ? active.textContent : siteName);
     }
+    document.getElementById('panel-photography').addEventListener('photochange', () => {
+      updateSiteHeading(document.getElementById('tab-photography'));
+      document.title = photography.title + ' — Xiao Long, Feng';
+    });
     function showSection(name, { updateUrl = false, focusTab = false, page, entryId, folder } = {}) {
       const active = tabs.find(tab => tab.dataset.section === name) || tabs[0];
       const section = active.dataset.section;

@@ -9,6 +9,7 @@ function createPhotoGallery(panel, navigate) {
   const previous = panel.querySelector('[data-photo-step="-1"]');
   const next = panel.querySelector('[data-photo-step="1"]');
   const pageSize = Math.max(1, Number(list.dataset.pageSize) || 5);
+  const mobile = matchMedia('(max-width:760px)');
   let page = 1;
   let selected = -1;
 
@@ -51,6 +52,46 @@ function createPhotoGallery(panel, navigate) {
   const pages = Math.max(1, Math.ceil(photos.length / pageSize));
   list.style.setProperty('--photo-columns', Math.min(3, Math.max(2, photos.length)));
 
+  function placePhoto() {
+    if (mobile.matches) {
+      if (!stage.hasAttribute('data-feed')) {
+        stage.replaceChildren(...photos.map(({figure}) => {
+          const copy = figure.cloneNode(true);
+          copy.querySelector('img').loading = 'lazy';
+          return copy;
+        }));
+        stage.setAttribute('data-feed', '');
+      }
+      const target = stage.children[selected];
+      stage.scrollTop += target.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+    } else {
+      stage.removeAttribute('data-feed');
+      stage.replaceChildren(photos[selected].figure.cloneNode(true));
+    }
+  }
+
+  function updateControls() {
+    back.href = indexRoute(page);
+    previous.disabled = selected === 0;
+    next.disabled = selected === photos.length - 1;
+    viewer.querySelector('.photo-position').textContent = (selected + 1) + ' / ' + photos.length;
+  }
+
+  mobile.addEventListener('change', () => {
+    if (selected >= 0 && !panel.hidden) placePhoto();
+  });
+  stage.addEventListener('scroll', () => {
+    if (!mobile.matches || selected < 0 || panel.hidden) return;
+    const top = stage.getBoundingClientRect().top + Math.min(120, stage.clientHeight * .25);
+    const position = Array.from(stage.children).findIndex(el => el.getBoundingClientRect().bottom > top);
+    if (position < 0 || position === selected) return;
+    selected = position;
+    page = Math.floor(selected / pageSize) + 1;
+    updateControls();
+    history.replaceState(history.state, '', photos[selected].link.hash);
+    panel.dispatchEvent(new Event('photochange'));
+  });
+
   function show(requestedPage, slug) {
     const last = selected;
     selected = photos.findIndex(photo => photo.item.dataset.entryId === slug);
@@ -61,20 +102,15 @@ function createPhotoGallery(panel, navigate) {
     viewer.hidden = !viewing;
 
     if (viewing) {
-      const photo = photos[selected];
-      if (last !== selected || !stage.firstElementChild) {
-        stage.replaceChildren(photo.figure.cloneNode(true));
-      }
-      back.href = indexRoute(page);
-      previous.disabled = selected === 0;
-      next.disabled = selected === photos.length - 1;
-      viewer.querySelector('.photo-position').textContent = (selected + 1) + ' / ' + photos.length;
+      if (last !== selected || !stage.firstElementChild || mobile.matches !== stage.hasAttribute('data-feed')) placePhoto();
+      updateControls();
       if (!viewer.contains(document.activeElement) || document.activeElement.disabled) {
         viewer.focus({ preventScroll:true });
       }
       return;
     }
 
+    stage.removeAttribute('data-feed');
     stage.replaceChildren();
     photos.forEach(({ item, thumbnail, figure }, position) => {
       item.hidden = Math.floor(position / pageSize) + 1 !== page;
@@ -105,7 +141,7 @@ function createPhotoGallery(panel, navigate) {
     navigate(indexRoute(page + Number(button.dataset.pageStep)), false, null);
     if (button.disabled) pager.querySelector('button:enabled')?.focus({ preventScroll:true });
   });
-  back.addEventListener('click', event => {
+  for (const link of [back, document.getElementById('photo-parent')]) link.addEventListener('click', event => {
     if (!normalClick(event)) return;
     event.preventDefault();
     returnToIndex();

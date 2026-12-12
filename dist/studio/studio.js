@@ -30,6 +30,7 @@ function menu() {
   group('云端草稿',Array.from(remote).filter(([id])=>!docs.has(id)).map(([id,title])=>[title,'r'+id]));
   group('已发布',Array.from(articles.values(),p=>[p.title,'p'+p.id]));
   library.value='d'+current.id;
+  $('publish').textContent=articles.has(current.id)?'更新发布':'发布';
   renderTree();
 }
 function draw() {
@@ -48,7 +49,6 @@ function openDoc(doc) {
   editor.value=doc.body;
   $('mode').textContent=doc.legacy?'HTML · 保留原文结构':'MARKDOWN';
   $('result').textContent='';
-  $('publish').textContent=articles.has(doc.id)?'更新发布':'发布';
   editor.scrollTop=preview.scrollTop=0;
   menu();draw();
   status(doc.dirty?'本地草稿':doc.sha?'已同步':'本机编辑');
@@ -115,7 +115,6 @@ async function connect() {
     articles=posts(decode((await api('Archive/contents/dist/archive.html')).content));
     connected=true;
     $('connect').textContent=local?'GitHub ✓':'断开 GitHub';
-    $('publish').disabled=false;
     status('已连接 · 私有草稿');
     menu();
     await sync();
@@ -133,7 +132,7 @@ async function connect() {
 function modal(title) {
   $('caption').textContent=title;
   $('options').replaceChildren();
-  $('modal').showModal();
+  if(!$('modal').open)$('modal').showModal();
   return $('options');
 }
 function option(text,action) {
@@ -148,16 +147,52 @@ $('connect').onclick=()=>{
   if(connecting || busy)return status('正在同步，请稍后重试');
   if (local) return connect();
   if (connected) {
-    credential='';remoteVersions.clear();remote.clear();menu();connected=false;$('publish').disabled=true;
+    credential='';remoteVersions.clear();remote.clear();menu();connected=false;
     $('connect').textContent='连接 GitHub';status('已断开，本机草稿仍保留');return;
   }
-  const box=modal('连接 GitHub');
-  box.textContent='仅站主使用。在可信设备上使用仅限 Archive 和 Archive-drafts 的细粒度令牌，授予 Contents 读写权限。令牌只在本页内存中使用。连接后，本机未同步的草稿会上传至私有仓库。';
-  const input=document.createElement('input');
-  input.type='password';input.autocomplete='off';input.placeholder='Fine-grained token';
-  box.append(input);
-  option('连接',async()=>{credential=input.value.trim();input.value='';await connect();});
+  requestConnection(false);
 };
+function requestConnection(forPublish){
+  const box=modal(forPublish?'发布前连接 GitHub':'连接 GitHub');
+  const original=current;
+  box.textContent=local?'使用这台 Mac 上的 GitHub 登录连接工作台。':
+    '仅站主可发布。请使用仅限 Archive 和 Archive-drafts 的细粒度令牌，授予 Contents 读写权限。令牌仅在本页内存中使用。连接后会同步到私有草稿仓库。';
+  const input=document.createElement('input');
+  if(!local){
+    const link=document.createElement('a');
+    link.href='https://github.com/settings/personal-access-tokens/new';
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.textContent='在 GitHub 创建令牌 ↗';
+    input.type='password';
+    input.autocomplete='off';
+    input.placeholder='Fine-grained token';
+    input.setAttribute('aria-label','GitHub 令牌');
+    box.append(link,input);
+  }
+  const hint=document.createElement('span');
+  hint.setAttribute('role','alert');
+  const submit=document.createElement('button');
+  submit.textContent=forPublish?'连接并继续':'连接';
+  box.append(hint,submit);
+  submit.onclick=async()=>{
+    if(!local&&!input.value.trim()){hint.textContent='请先输入 GitHub 令牌。';input.focus();return;}
+    if(!local)credential=input.value.trim();
+    input.value='';
+    submit.disabled=$('close').disabled=true;
+    hint.textContent='正在连接…';
+    try {await connect();}
+    finally {submit.disabled=$('close').disabled=false;}
+    if(!connected){hint.textContent='连接失败。'+$('status').textContent;return;}
+    if(!forPublish){$('modal').close();return;}
+    if(current!==original){
+      box.textContent='已载入更新的云端草稿，请检查内容后再发布。';
+      return;
+    }
+    confirmPublish();
+  };
+  input.onkeydown=e=>{if(e.key==='Enter')submit.click();};
+}
 $('modal').oncancel=e=>{if($('close').disabled)e.preventDefault();};
 $('modal').onclose=()=>$('options').replaceChildren();
 library.onchange=async()=>{
@@ -229,8 +264,16 @@ for(const name of ['paste','drop']) editor.addEventListener(name,e=>{
 });
 editor.ondragover=e=>e.preventDefault();
 $('publish').onclick=()=>{
+  if(!current || connecting){
+    modal('正在连接').textContent='正在载入文稿，请稍后再试。';
+    return;
+  }
+  if(!connected)return requestConnection(true);
+  confirmPublish();
+};
+function confirmPublish(){
   const d=current;
-  const box=modal('发布到公开网站？');
+  const box=modal(articles.has(d.id)?'更新已发布文章？':'发布到公开网站？');
   box.textContent='《'+d.title+'》的正文、源码及引用图片将公开。GitHub Pages 构建完成后生效。';
   option('确认发布',async()=>{
     if (busy)throw Error('正在同步，请稍后再发布');
@@ -246,6 +289,13 @@ $('publish').onclick=()=>{
       $('publish').textContent='更新发布';
       $('result').href='https://github.com/Crucifixion-Fxl/Archive/commit/'+result.sha;
       $('result').textContent='已提交 · 查看构建';
+    } catch(e) {
+      if(!local && e.status===401){
+        credential='';connected=false;
+        $('connect').textContent='连接 GitHub';
+        throw Error('登录已失效，请再次点击发布并连接 GitHub。');
+      }
+      throw e;
     } finally {$('close').disabled=false;busy=false;timer=setTimeout(sync,500);}
   });
 };
