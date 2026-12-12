@@ -18,13 +18,21 @@ async function api(path, method='GET', body) {
   if (!res.ok) {
     const repo = path.split('/')[0];
     const operation = method==='GET'?'读取':'写入';
-    let reason = value.message;
-    if (res.status===401) reason='令牌无效或已过期，请重新连接 GitHub。';
-    if (res.status===404 || res.status===403) {
-      reason = '请确认资源存在，令牌的 Resource owner 为 Crucifixion-Fxl，已选择 '+repo+'，Contents 权限为 Read and write。';
-      if (res.status===403 && res.headers.get('x-ratelimit-remaining')==='0') reason='GitHub 请求额度已用完，请稍后重试。';
+    const limited = res.status===429 || (res.status===403 && (
+      res.headers.get('x-ratelimit-remaining')==='0' ||
+      res.headers.has('retry-after') || /rate limit/i.test(value.message)));
+    let reason = '';
+    if(limited) {
+      const seconds=Number(res.headers.get('retry-after'));
+      reason=seconds>0 ? '请在 '+seconds+' 秒后再试。' : 'GitHub 暂时限制了请求，请稍后再试。';
+    } else if(res.status===401) {
+      reason='令牌无效或已过期，请重新连接 GitHub。';
+    } else if(res.status===404 || res.status===403) {
+      reason='请检查 Resource owner 为 Crucifixion-Fxl，Repository access 已选中 '+repo+'，Repository permissions → Contents 为 Read and write。';
     }
-    throw Object.assign(new Error(operation+' '+path.split('?')[0]+' 失败（'+res.status+'）。'+reason),{status:res.status,repo});
+    const detail = value.message || res.statusText;
+    const message = operation+' '+path.split('?')[0]+' 失败（'+res.status+'）。'+detail+'。'+reason;
+    throw Object.assign(new Error(message),{status:res.status,repo,limited});
   }
   return value;
 }

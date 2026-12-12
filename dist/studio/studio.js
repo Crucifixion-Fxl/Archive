@@ -178,12 +178,22 @@ function option(text,action) {
   return b;
 }
 $('close').onclick=()=>$('modal').close();
+function disconnect(){
+  credential='';
+  remoteVersions.clear();
+  remote.clear();
+  connected=false;
+  draftSync=false;
+  draftNotice='';
+  $('connect').textContent='连接 GitHub';
+  menu();
+}
 $('connect').onclick=()=>{
   if(connecting || busy)return status('正在同步，请稍后重试');
   if (local) return connect();
   if (connected) {
-    credential='';remoteVersions.clear();remote.clear();menu();connected=false;draftSync=false;draftNotice='';
-    $('connect').textContent='连接 GitHub';status('已断开，本机草稿仍保留');return;
+    disconnect();
+    status('已断开，本机草稿仍保留');return;
   }
   requestConnection(false);
 };
@@ -336,15 +346,22 @@ function confirmPublish(){
       $('result').href='https://github.com/Crucifixion-Fxl/Archive/commit/'+result.sha;
       $('result').textContent='已提交 · 查看构建';
     } catch(e) {
-      if(!local && e.status===401){
-        credential='';connected=false;draftSync=false;
-        $('connect').textContent='连接 GitHub';
-        throw Error('登录已失效，请再次点击发布并连接 GitHub。');
-      }
-      if(e.status===403 || e.status===404){
-        status(e.message);
+      if([401,403,404,429].includes(e.status)){
+        status('发布失败，草稿已保留');
         $('caption').textContent='发布失败';
         box.textContent=e.message+' 稿件已保留。';
+        if(!local && !e.limited){
+          const link=document.createElement('a');
+          link.href='https://github.com/settings/personal-access-tokens';
+          link.target='_blank';
+          link.rel='noopener noreferrer';
+          link.textContent='检查 GitHub 令牌权限 ↗';
+          box.append(link);
+          option('更换令牌并继续',()=>{
+            disconnect();
+            requestConnection(true);
+          });
+        }
         option('关闭',()=>{});
         return;
       }
