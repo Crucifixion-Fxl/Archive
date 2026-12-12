@@ -34,10 +34,10 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=7">
-  <link rel="stylesheet" href="drawer.css?v=4">
+  <link rel="stylesheet" href="reader.css?v=8">
+  <link rel="stylesheet" href="drawer.css?v=5">
   <link rel="stylesheet" href="post.css">
-  <script defer src="drawer.js?v=4"></script>
+  <script defer src="drawer.js?v=5"></script>
   <script defer src="highlights.js"></script>
 </head>
 <body id="top">
@@ -73,14 +73,14 @@
       </section>
       <section id="panel-writing" role="tabpanel" aria-labelledby="tab-writing" tabindex="0" hidden>
         <div id="writing-heading">
-          <a id="back-to-folders" href="#writing" hidden>Folders</a>
+          <a id="back-to-folders" href="#writing" aria-label="Back to Writing" title="Back to Writing" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></a>
           <h2 id="writing-heading-title" class="section-title" tabindex="-1">Writing</h2>
         </div>
         <div class="folder-browser">
           <nav id="writing-folders" aria-label="Writing folders"></nav>
         </div>
         <div class="reading-tools" hidden>
-          <button id="back-to-writing" type="button" aria-label="Back to Writing"><span aria-hidden="true">‹</span> Writing</button>
+          <button id="back-to-writing" type="button"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span>Writing</span></button>
           <div class="mark-actions" role="group" aria-label="Selected text">
             <button id="add-highlight" type="button" disabled>Highlight</button>
             <button id="remove-highlight" type="button" disabled>Remove highlight</button>
@@ -716,11 +716,21 @@
       countLabel.textContent = entries.length + (entries.length === 1 ? ' article' : ' articles');
       caption.append(label, countLabel);
       link.append(preview, caption);
+      link.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        history.pushState({ fromFolderGrid: true }, '', link.hash);
+        restoreSection();
+      });
       folderNav.append(link);
     }
     function showWritingFolder(slug) {
       const inFolder = folders.has(slug);
-      document.getElementById('writing-heading-title').textContent = inFolder ? folders.get(slug).name : 'Writing';
+      const title = inFolder ? folders.get(slug).name : 'Writing';
+      document.getElementById('writing-heading-title').textContent = title;
+      const back = document.getElementById('back-to-writing');
+      back.querySelector('span').textContent = title;
+      back.setAttribute('aria-label', 'Back to ' + title);
       document.getElementById('back-to-folders').hidden = !inFolder;
       document.querySelector('.folder-browser').hidden = inFolder;
       document.querySelector('#panel-writing .reader-layout').hidden = !inFolder;
@@ -870,10 +880,20 @@
         });
       });
     });
+    document.getElementById('back-to-folders').addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (history.state?.fromFolderGrid) {
+        history.back();
+      } else {
+        history.replaceState(null, '', '#writing');
+        restoreSection();
+      }
+    });
     function returnToWriting() {
       const list = listings.get('writing');
       const selectedButton = list.buttons[list.selected];
-      showSection('writing', { page:list.page });
+      showSection('writing', { folder:list.folder, page:list.page });
       selectedButton.focus({ preventScroll:true });
     }
     document.getElementById('back-to-writing').addEventListener('click', () => {

@@ -32,7 +32,7 @@
   const trigger = document.createElement('button');
   trigger.className = 'outline-toggle';
   trigger.innerHTML = icon('panel') + '目录';
-  document.querySelector('.reading-tools').prepend(trigger);
+  document.getElementById('back-to-writing').after(trigger);
   const openers = [menuToggle, trigger];
 
   function render() {

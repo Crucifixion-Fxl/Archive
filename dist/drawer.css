@@ -48,11 +48,13 @@
   .site-heading h1 {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .site-heading .menu-toggle {order:-1; display:grid; place-items:center; margin:0 0 0 -12px; width:42px; height:42px}
   .site-sidebar :is(.sidebar-tools,[role=tablist]) {display:none!important}
-  .reading-tools .outline-toggle {display:flex; align-items:center; gap:7px; white-space:nowrap}
+  .reading-tools .outline-toggle {margin-left:auto; min-height:44px; display:flex; align-items:center; gap:7px; white-space:nowrap}
   .reading article .toc-picker {display:none}
   .reading article:has(.reader-contents) {grid-template-rows:minmax(0,1fr)}
   .reading article:has(.reader-contents) [data-article-body] {grid-area:1/1}
-  .reading-tools {flex-wrap:wrap}
+  .reading-tools {flex-wrap:wrap; gap:6px}
+  .reading-tools .reader-appearance {margin-left:0}
+  .reading-tools .mark-actions {order:1; flex-basis:100%; justify-content:flex-end}
   .reading-tools .mark-actions:has(button:disabled + button:disabled) {display:none}
   .site-sidebar {padding-block:5px}
 }
