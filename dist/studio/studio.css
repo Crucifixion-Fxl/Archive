@@ -119,3 +119,7 @@ dialog h2 {font-size:18px;margin:4px 0 18px}
 #options .danger {font-weight:600;justify-content:center}
 #options .danger:hover {background:color-mix(in srgb,currentColor 12%,transparent)}
 #options {overflow-wrap:anywhere}
+
+.remember-login {display:flex; align-items:center; gap:8px; cursor:pointer}
+#options .remember-login input {margin:0; width:16px; height:16px; padding:0; accent-color:var(--ink)}
+#options small {color:var(--muted); font-size:13px}

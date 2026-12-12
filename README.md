@@ -37,10 +37,13 @@ On Pages, local writing needs no sign-in. To publish, select 连接 GitHub on a
 trusted device and use a short-lived fine-grained token with Contents
 read/write on Archive. Include Archive-drafts for private draft sync. If the
 private repository is unavailable, drafts stay local and you can still
-confirm publication. It is held in memory until the
-page closes, reloads or disconnects. Anyone can open the editor. Repository
-permissions control private drafts and publishing. Browser storage remains
-after disconnecting. Avoid shared devices.
+confirm publication. By default the token stays in memory for this page.
+Selecting 记住这台设备 saves the token encrypted in IndexedDB alongside a
+non-exportable key. The same browser profile reconnects and syncs drafts on
+startup. Publishing still requires confirmation. Anyone using the profile
+or running scripts on the same origin can use that access. Avoid shared
+devices. Use GitHub · 已记住 → 断开并清除令牌 to remove the saved login.
+Local drafts remain. Revoke the token on GitHub to invalidate all copies.
 
 IndexedDB saves on input. After four idle seconds the connected editor backs
 up to the private Archive-drafts repository, including referenced images

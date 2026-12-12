@@ -12,7 +12,8 @@ function decode(data) {
 }
 async function api(path, method='GET', body) {
   const base = local ? '/api/' : 'https://api.github.com/repos/Crucifixion-Fxl/';
-  const headers = local ? {'X-Studio':'1'} : {Authorization:'Bearer '+credential};
+  const token = credential;
+  const headers = local ? {'X-Studio':'1'} : {Authorization:'Bearer '+token};
   const res = await fetch(base+path,{method,headers,body:JSON.stringify(body),cache:'no-store',redirect:'error'});
   const value = await res.json();
   if (!res.ok) {
@@ -26,7 +27,19 @@ async function api(path, method='GET', body) {
       const seconds=Number(res.headers.get('retry-after'));
       reason=seconds>0 ? '请在 '+seconds+' 秒后再试。' : 'GitHub 暂时限制了请求，请稍后再试。';
     } else if(res.status===401) {
-      reason='令牌无效或已过期，请重新连接 GitHub。';
+      if(!local && token && token===credential) {
+        disconnect();
+        if(remembered) {
+          try {
+            const saved=await deviceLogin.load();
+            if(saved===token)await deviceLogin.forget();
+            remembered=!!saved && saved!==token;
+          } catch {
+            reason='无法清除本机登录信息，请检查站点数据设置。';
+          }
+        }
+      }
+      reason+='令牌无效或已过期，请重新连接 GitHub。';
     } else if(res.status===404 || res.status===403) {
       reason='请检查 Resource owner 为 Crucifixion-Fxl，Repository access 已选中 '+repo+'，Repository permissions → Contents 为 Read and write。';
     }
