@@ -82,14 +82,15 @@ button:disabled { cursor:default; }
 #tab-projects { --tab-hue:267; }
 #tab-photography { --tab-hue:145; }
 #tab-contact { --tab-hue:350; }
-.sidebar-tools { margin-top:auto; }
-.sidebar-tools > * { color:var(--muted); }
+.sidebar-tools { margin-top:auto; display:flex; justify-content:space-between; align-items:center; }
+.sidebar-tools > * { color:var(--muted); width:auto; white-space:nowrap; gap:6px; padding-inline:6px; font-size:13px; }
+@media (min-width:761px) and (max-width:1050px) { .sidebar-tools > * { padding-inline:3px; gap:4px; } }
 .appearance-icon {
   display:block; flex:none; width:16px; height:16px; margin:1px; border:1.5px solid currentColor;
   border-radius:50%; background:linear-gradient(90deg,currentColor 50%,transparent 50%);
 }
 [data-toggle-appearance][aria-pressed="true"] .appearance-icon { transform:rotate(180deg); }
-.sidebar-tools [data-appearance-value] { margin-inline-start:auto; font-size:12px; color:var(--muted); }
+
 #content {
   min-width:0; min-height:0; height:100%; overflow:clip;
   padding:clamp(12px,4.5dvh,60px) var(--gutter) clamp(10px,3dvh,36px);

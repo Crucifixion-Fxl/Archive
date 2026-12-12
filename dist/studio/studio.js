@@ -28,6 +28,7 @@ function menu() {
   group('云端草稿',Array.from(remote).filter(([id])=>!docs.has(id)).map(([id,title])=>[title,'r'+id]));
   group('已发布',Array.from(articles.values(),p=>[p.title,'p'+p.id]));
   library.value='d'+current.id;
+  renderTree();
 }
 function draw() {
   const h=document.createElement('h3');
@@ -60,7 +61,10 @@ function changed() {
 
   clearTimeout(drawing);
   drawing=setTimeout(draw,100);
-  library.selectedOptions[0].text=d.title||'未命名草稿';
+  if(library.selectedOptions[0].text!==(d.title||'未命名草稿')){
+    library.selectedOptions[0].text=d.title||'未命名草稿';
+    renderTree();
+  }
   status('保存中…');
   persist(d).then(()=>{if(current===d)status(connected?'已保存到本机 · 等待同步':'已保存到本机');}).catch(fail);
   clearTimeout(timer);
@@ -136,7 +140,7 @@ $('close').onclick=()=>$('modal').close();
 $('connect').onclick=()=>{
   if (local) return connect();
   if (connected) {
-    credential='';connected=false;$('publish').disabled=true;
+    credential='';remote.clear();menu();connected=false;$('publish').disabled=true;
     $('connect').textContent='连接 GitHub';status('已断开，本机草稿仍保留');return;
   }
   const box=modal('连接 GitHub');
@@ -150,6 +154,7 @@ $('modal').oncancel=e=>{if($('close').disabled)e.preventDefault();};
 $('modal').onclose=()=>$('options').replaceChildren();
 library.onchange=async()=>{
   const type=library.value[0],id=library.value.slice(1);
+  library.value='d'+current.id;
   try {
     if(type==='p' && remote.has(id) && !docs.has(id)) {
       const existing=await readDraft(id);
@@ -163,9 +168,15 @@ library.onchange=async()=>{
     openDoc(doc);await persist(doc);
   }catch(e){fail(e);menu();}
 };
-$('new').onclick=create;
+$('new').onclick=()=>{
+  closeDrawer();
+  $('search').value='';
+  folded.delete('d');
+  if(document.body.dataset.view==='read')view(narrow.matches?'write':'split');
+  create();
+};
 for (const el of [editor,$('title'),$('folder')]) el.oninput=changed;
-$('toggle').onclick=e=>e.target.textContent=document.querySelector('main').classList.toggle('read')?'编辑':'预览';
+initWorkspace();
 editor.onscroll=()=>preview.scrollTop=editor.scrollTop/Math.max(1,editor.scrollHeight-editor.clientHeight)*(preview.scrollHeight-preview.clientHeight);
 $('history').onclick=async()=>{
   if(!connected)return status('连接 GitHub 后可恢复历史版本');
