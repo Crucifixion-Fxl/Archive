@@ -34,7 +34,7 @@
 @media print{.camera-notes{font-size:10.5pt;color:black}.camera-notes figure img{max-height:12cm;object-fit:contain}.camera-notes h2,.camera-notes h3,.camera-notes h4,.camera-notes h5{break-after:avoid}.camera-notes .eq,.camera-notes details{break-inside:avoid}}
   </style>
   <link rel="stylesheet" href="folders.css">
-  <link rel="stylesheet" href="reader.css?v=15">
+  <link rel="stylesheet" href="reader.css?v=16">
   <link rel="stylesheet" href="drawer.css?v=7">
   <link rel="stylesheet" href="post.css">
   <script defer src="drawer.js?v=6"></script>
@@ -553,8 +553,10 @@
         </div>
         <div id="photo-viewer" role="region" aria-label="Photograph viewer" tabindex="-1" hidden>
           <nav class="photo-toolbar" aria-label="Photograph navigation">
-            <a id="photo-back" href="#photography"><span aria-hidden="true">‹</span> Photography</a>
-            <strong class="album-title"></strong>
+            <a id="photo-back" href="#photography" aria-label="Back to Photography" title="Back to Photography">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+              <strong class="album-title"></strong>
+            </a>
           </nav>
           <div id="photo-stage" tabindex="-1"></div>
         </div>
@@ -566,7 +568,14 @@
       </section>
     </main>
   </div>
-  <script src="photography.js?v=3"></script>
+  <dialog id="photo-zoom" aria-label="Enlarged photograph">
+    <div class="zoom-canvas"><img alt="" draggable="false"></div>
+    <button type="button" class="zoom-close" aria-label="Close enlarged photograph" autofocus>
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <button type="button" class="zoom-toggle" aria-label="Zoom in">2×</button>
+  </dialog>
+  <script src="photography.js?v=4"></script>
   <script>
     const photography = createPhotoGallery(document.getElementById('panel-photography'), (hash, replace, state) => {
       history[replace ? 'replaceState' : 'pushState'](state, '', hash);

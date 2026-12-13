@@ -6,6 +6,7 @@ function createPhotoGallery(panel, navigate) {
   const viewer = panel.querySelector('#photo-viewer');
   const stage = panel.querySelector('#photo-stage');
   const back = panel.querySelector('#photo-back');
+  const zoom = createPhotoZoom(stage);
   const pageSize = Math.max(1, Number(list.dataset.pageSize) || 5);
   let page = 1;
   let selected = -1;
@@ -74,6 +75,14 @@ function createPhotoGallery(panel, navigate) {
         feed.querySelectorAll('img').forEach((image, i) => {
           image.loading = i > 1 ? 'lazy' : 'eager';
           image.decoding = 'async';
+          const open = document.createElement('button');
+          open.className = 'photo-open';
+          open.type = 'button';
+          open.setAttribute('aria-haspopup', 'dialog');
+          open.setAttribute('aria-label', 'Enlarge ' + image.alt);
+          image.replaceWith(open);
+          open.append(image);
+          open.addEventListener('click', () => zoom(image));
         });
         stage.replaceChildren(feed);
         stage.scrollTop = 0;
@@ -123,5 +132,77 @@ function createPhotoGallery(panel, navigate) {
     get page() { return page; },
     get route() { return selected >= 0 ? albums[selected].link.hash : indexRoute(page); },
     get title() { return albums[selected]?.title; }
+  };
+}
+
+// Keep zoom and pan inside the dialog, independent of the album scroll position.
+function createPhotoZoom(stage) {
+  const dialog = document.getElementById('photo-zoom');
+  const canvas = dialog.querySelector('.zoom-canvas');
+  const photo = canvas.querySelector('img');
+  const toggle = dialog.querySelector('.zoom-toggle');
+  let scale = 1;
+  let pinch;
+
+  function resize(next, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) {
+    const rect = photo.getBoundingClientRect();
+    const u = (x - rect.left) / rect.width;
+    const v = (y - rect.top) / rect.height;
+    scale = Math.min(5, Math.max(1, next));
+    const width = Number(photo.getAttribute('width'));
+    const height = Number(photo.getAttribute('height'));
+    const fit = Math.min(canvas.clientWidth / width, canvas.clientHeight / height);
+    photo.style.width = width * fit * scale + 'px';
+    photo.style.height = height * fit * scale + 'px';
+    if (scale === 1) canvas.scrollTo(0, 0);
+    else canvas.scrollTo(u * photo.offsetWidth - x, v * photo.offsetHeight - y);
+    canvas.classList.toggle('is-large', scale > 1);
+    toggle.textContent = scale > 1 ? '1×' : '2×';
+    toggle.setAttribute('aria-label', scale > 1 ? 'Fit photograph' : 'Zoom in');
+  }
+
+  const distance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  canvas.addEventListener('touchstart', event => {
+    if (event.touches.length === 2) pinch = scale / distance(...event.touches);
+  });
+  canvas.addEventListener('touchmove', event => {
+    if (!pinch || event.touches.length !== 2) return;
+    event.preventDefault();
+    const [a, b] = event.touches;
+    resize(pinch * distance(a, b), (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+  }, { passive:false });
+  canvas.addEventListener('touchend', () => { pinch = null; });
+  toggle.onclick = () => resize(scale > 1 ? 1 : 2);
+  photo.onclick = event => resize(scale > 1 ? 1 : 2, event.clientX, event.clientY);
+  function dismiss() {
+    if (history.state?.photoZoom) history.back();
+    else dialog.close();
+  }
+  dialog.oncancel = event => { event.preventDefault(); dismiss(); };
+  dialog.querySelector('.zoom-close').onclick = dismiss;
+  canvas.onclick = event => { if (event.target === canvas) dismiss(); };
+  window.addEventListener('resize', () => { if (dialog.open) resize(1); });
+  window.addEventListener('popstate', () => {
+    const index = history.state?.photoZoom;
+    if (index) {
+      const image = stage.querySelectorAll('img')[index - 1];
+      if (image) openPhoto(image);
+    } else if (dialog.open) dialog.close();
+  });
+  dialog.onclose = () => {
+    if (!dialog.open) photo.removeAttribute('src');
+  };
+  function openPhoto(image) {
+    photo.src = image.currentSrc || image.src;
+    photo.alt = image.alt;
+    photo.width = image.naturalWidth || Number(image.getAttribute('width'));
+    photo.height = image.naturalHeight || Number(image.getAttribute('height'));
+    dialog.showModal();
+    resize(1);
+  }
+  return image => {
+    const index = Array.from(stage.querySelectorAll('img')).indexOf(image) + 1;
+    history.pushState({ ...history.state, photoZoom:index }, '');
+    openPhoto(image);
   };
 }
